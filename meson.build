@@ -1,0 +1,37 @@
+project(
+  'lattice-audio-visualizer',
+  'cpp',
+  version: '0.1.0',
+  meson_version: '>= 1.3.0',
+  default_options: [
+    'warning_level=3',
+    'cpp_std=c++23',
+    'default_library=shared',
+  ],
+)
+
+visualizer_library = library(
+  'lattice-audio-visualizer',
+  'src/visualizer.cpp',
+  include_directories: include_directories('include'),
+  cpp_args: ['-DLATTICE_AUDIO_VISUALIZER_BUILD', '-fvisibility-inlines-hidden'],
+  version: meson.project_version(),
+  soversion: '0',
+  gnu_symbol_visibility: 'hidden',
+  install: true,
+)
+
+install_headers(
+  'include/lattice/audio_visualizer/visualizer.h',
+  'include/lattice/audio_visualizer/visualizer.hpp',
+  subdir: 'lattice/audio_visualizer',
+)
+
+pkg = import('pkgconfig')
+pkg.generate(
+  visualizer_library,
+  name: 'lattice-audio-visualizer',
+  description: 'Renderer-neutral audio visualization data for LatticeDesktop',
+  version: meson.project_version(),
+  subdirs: '.',
+)
