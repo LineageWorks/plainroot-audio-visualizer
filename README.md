@@ -37,3 +37,7 @@ other project-specific effects.
 This first version is stateless between frames. Temporal smoothing, waveform
 mapping, and animated rendering policies can be added when multiple consumers
 need the same behavior.
+
+## License
+
+Copyright © 2026 Alexei Nasra. This project is licensed under the GNU Lesser General Public License, version 3 or any later version. See [LICENSE](LICENSE) and [COPYING](COPYING).
