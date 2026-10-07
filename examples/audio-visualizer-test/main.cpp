@@ -257,9 +257,13 @@ class VisualizerTestApp final {
         context_, "Bars", 4, 0, 0.0F);
     auto* wave_option = lattice_ui_list_box_option_create_v1(
         context_, "Wave", 4, 1, 0.0F);
+    auto* wave_line_option = lattice_ui_list_box_option_create_v1(
+        context_, "Wave line", 9, 2, 0.0F);
     if (view_dropdown_ == nullptr || bars_option == nullptr ||
-        wave_option == nullptr || !add_child(view_dropdown_, bars_option) ||
+        wave_option == nullptr || wave_line_option == nullptr ||
+        !add_child(view_dropdown_, bars_option) ||
         !add_child(view_dropdown_, wave_option) ||
+        !add_child(view_dropdown_, wave_line_option) ||
         lattice_ui_dropdown_set_value_v1(view_dropdown_, 0) !=
             LATTICE_UI_RESULT_OK) {
       *error = "unable to create visualizer view selector";
@@ -342,10 +346,11 @@ class VisualizerTestApp final {
     if (self == nullptr ||
         lattice_ui_dropdown_get_value_v1(dropdown, &selected, &has_value) !=
             LATTICE_UI_RESULT_OK || has_value == 0 ||
-        (selected != 0 && selected != 1))
+        (selected < 0 || selected > 2))
       return;
     const char* path = selected == 0 ? AUDIO_VISUALIZER_BARS_LUA_PATH
-                                     : AUDIO_VISUALIZER_WAVE_LUA_PATH;
+        : selected == 1 ? AUDIO_VISUALIZER_WAVE_LUA_PATH
+                        : AUDIO_VISUALIZER_WAVE_LINE_LUA_PATH;
     const auto value_field = uint64_field("value", selected);
     const auto path_field = string_field("path", path);
     const lattice_log_field_v1 fields[] = {value_field, path_field};
@@ -355,10 +360,13 @@ class VisualizerTestApp final {
       set_text(self->view_status_, "Unable to load view: " + error);
       return;
     }
-    set_text(self->view_status_, selected == 0 ? "Showing Bars view"
-                                               : "Showing Wave view");
+    const char* view_name = selected == 0 ? "bars"
+        : selected == 1 ? "wave" : "wave-line";
+    const char* status = selected == 0 ? "Showing Bars view"
+        : selected == 1 ? "Showing Wave view" : "Showing Wave line view";
+    set_text(self->view_status_, status);
     const auto view_field = string_field(
-        "view", selected == 0 ? "bars" : "wave");
+        "view", view_name);
     log_debug("visualizer-view", "selected visualizer view",
               std::span(&view_field, 1));
   }

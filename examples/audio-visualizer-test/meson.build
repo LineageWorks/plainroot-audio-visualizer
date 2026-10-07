@@ -29,7 +29,9 @@ executable(
   cpp_args: ['-DAUDIO_VISUALIZER_BARS_LUA_PATH="' +
              (meson.current_source_dir() / '../../views/bars.lua') + '"',
              '-DAUDIO_VISUALIZER_WAVE_LUA_PATH="' +
-             (meson.current_source_dir() / '../../views/wave.lua') + '"'],
+             (meson.current_source_dir() / '../../views/wave.lua') + '"',
+             '-DAUDIO_VISUALIZER_WAVE_LINE_LUA_PATH="' +
+             (meson.current_source_dir() / '../../views/wave_line.lua') + '"'],
   dependencies: [toolkit_dep, core_dep, ui_dep, visualizer_dep, canvas_lua_dep,
                  threads_dep, pipewire_dep, cava_dep],
   install: false,

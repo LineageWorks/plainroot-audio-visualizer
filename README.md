@@ -26,7 +26,9 @@ meson install -C builddir
 Installation provides `liblattice-audio-visualizer.so`, the public header,
 the `lattice-audio-visualizer` pkg-config module, and bundled Lua views under
 `share/lattice-audio-visualizer/views`. `bars.lua` is the default view;
-`wave.lua` draws a waveform from normalized PCM samples. Both use
+`wave.lua` draws a filled waveform from normalized PCM samples. `wave_line.lua`
+draws the same samples as a smoothed, rounded line using the Lua canvas curve
+primitive. The standalone test app can switch among all three views. Both use
 `lattice-canvas-lua` and accept host-provided data and theme colors. Meson
 consumers can use:
 
