@@ -1,5 +1,5 @@
--- Draw four traces from the Cava spectrum bins. The traces share a bottom
--- baseline and follow the same spectrum so they read as one layered shape.
+-- Split the Cava spectrum into four bands. Each trace uses one band's bins
+-- across the full width and shares the same bottom baseline.
 return {
   api_version = 1,
   render = function(ctx, canvas)
@@ -23,18 +23,18 @@ return {
       return
     end
 
-    -- The analyzer currently supplies 24 bins. Bound point count if a
-    -- future analyzer configuration provides a larger spectrum.
-    local point_count = math.min(sample_count, 24)
     local thickness = math.max(1.0, height * 0.006)
     for wave = wave_count, 1, -1 do
+      local first_bin = math.floor((wave - 1) * sample_count / wave_count) + 1
+      local last_bin = math.floor(wave * sample_count / wave_count)
+      local point_count = last_bin - first_bin + 1
       local alpha = 0.38 + (wave / wave_count) * 0.5
       local color = {base[1], base[2], base[3], base[4] * alpha}
       local scale = 0.52 + (wave / wave_count) * 0.48
       local function point(index)
         local bounded = math.max(1, math.min(point_count, index))
         local progress = (bounded - 1) / (point_count - 1)
-        local sample_index = math.floor(progress * (sample_count - 1)) + 1
+        local sample_index = first_bin + bounded - 1
         local amplitude = math.max(0, math.min(1, spectrum[sample_index] or 0))
         return progress * width, baseline - amplitude * height * 0.76 * scale
       end

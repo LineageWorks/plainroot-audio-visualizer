@@ -28,7 +28,8 @@ the `lattice-audio-visualizer` pkg-config module, and bundled Lua views under
 `share/lattice-audio-visualizer/views`. `bars.lua` is the default view;
 `wave.lua` draws a filled waveform from normalized PCM samples. `wave_line.lua`
 draws the same samples as a smoothed, rounded line using the Lua canvas curve
-primitive. `spectrum_waves.lua` layers four traces from the Cava spectrum bins.
+primitive. `spectrum_waves.lua` splits the 24 Cava bins into four six-bin
+groups and draws one trace per group.
 All views use `lattice-canvas-lua` and accept host-provided data and theme
 colors. Meson consumers can use:
 
