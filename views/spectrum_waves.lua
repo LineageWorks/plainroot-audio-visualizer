@@ -26,11 +26,11 @@ return {
     end
 
     -- Curves expand into many line commands, especially for high-frequency
-    -- PCM. Bound total points across the bundle to stay within Lua's command
-    -- budget while still sampling well beyond the 24 Cava bars.
-    local points_per_trace = math.max(32, math.floor(192 / wave_count))
+    -- PCM. Divide a bounded point budget across the bundle to keep the whole
+    -- frame below Lua's draw-command limit.
+    local points_per_trace = math.max(12, math.floor(96 / wave_count))
     local point_count = math.min(sample_count, points_per_trace)
-    local thickness = math.max(4.0, height * 0.025)
+    local thickness = math.max(6.0, height * 0.04)
     for wave = wave_count, 1, -1 do
       local alpha = 0.38 + (wave / wave_count) * 0.5
       local color = {base[1], base[2], base[3], base[4] * alpha}
