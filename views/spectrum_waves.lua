@@ -30,13 +30,12 @@ return {
       local point_count = last_bin - first_bin + 1
       local alpha = 0.38 + (wave / wave_count) * 0.5
       local color = {base[1], base[2], base[3], base[4] * alpha}
-      local scale = 0.52 + (wave / wave_count) * 0.48
       local function point(index)
         local bounded = math.max(1, math.min(point_count, index))
         local progress = (bounded - 1) / (point_count - 1)
         local sample_index = first_bin + bounded - 1
         local amplitude = math.max(0, math.min(1, spectrum[sample_index] or 0))
-        return progress * width, baseline - amplitude * height * 0.76 * scale
+        return progress * width, baseline - amplitude * height * 0.76
       end
 
       for index = 1, point_count - 1 do
