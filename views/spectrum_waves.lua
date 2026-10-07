@@ -26,9 +26,9 @@ return {
     end
 
     -- Curves expand into many line commands, especially for high-frequency
-    -- PCM. Divide a bounded point budget across the bundle to keep the whole
-    -- frame below Lua's draw-command limit.
-    local points_per_trace = math.max(12, math.floor(96 / wave_count))
+    -- PCM. Keep a fixed total point budget across the bundle so changing the
+    -- trace count cannot suddenly multiply curve tessellation work.
+    local points_per_trace = math.max(12, math.floor(48 / wave_count))
     local point_count = math.min(sample_count, points_per_trace)
     local thickness = math.max(6.0, height * 0.04)
     for wave = wave_count, 1, -1 do
