@@ -10,6 +10,7 @@ project(
 )
 
 toolkit_dep = dependency('lattice-toolkit', version: '>= 0.2.0')
+core_dep = dependency('lattice-core', version: '>= 0.1.0')
 ui_dep = dependency('lattice-ui', version: '>= 0.5.0')
 visualizer_dep = dependency('lattice-audio-visualizer', version: '>= 0.1.0')
 canvas_lua_dep = dependency('lattice-canvas-lua', version: '>= 0.1.0')
@@ -29,7 +30,7 @@ executable(
              (meson.current_source_dir() / '../../views/bars.lua') + '"',
              '-DAUDIO_VISUALIZER_WAVE_LUA_PATH="' +
              (meson.current_source_dir() / '../../views/wave.lua') + '"'],
-  dependencies: [toolkit_dep, ui_dep, visualizer_dep, canvas_lua_dep, threads_dep,
-                 pipewire_dep, cava_dep],
+  dependencies: [toolkit_dep, core_dep, ui_dep, visualizer_dep, canvas_lua_dep,
+                 threads_dep, pipewire_dep, cava_dep],
   install: false,
 )

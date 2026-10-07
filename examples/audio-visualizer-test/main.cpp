@@ -5,6 +5,7 @@
 #include <lattice/ui/ui.h>
 #include <lattice/ui/widgets.h>
 #include <lattice/toolkit/toolkit.h>
+#include <lattice/core/log.hpp>
 
 #include <algorithm>
 #include <array>
@@ -22,6 +23,49 @@
 #include <vector>
 
 namespace {
+
+class LoggingLifetime final {
+ public:
+  ~LoggingLifetime() { lattice::core::logging::shutdown(); }
+};
+
+lattice_log_field_v1 string_field(const char* key, const char* value) {
+  lattice_log_field_v1 field{};
+  field.struct_size = sizeof(field);
+  field.key = key;
+  field.type = LATTICE_LOG_VALUE_STRING;
+  field.value.string_value = value;
+  return field;
+}
+
+lattice_log_field_v1 uint64_field(const char* key, uint64_t value) {
+  lattice_log_field_v1 field{};
+  field.struct_size = sizeof(field);
+  field.key = key;
+  field.type = LATTICE_LOG_VALUE_UINT64;
+  field.value.uint64_value = value;
+  return field;
+}
+
+lattice_log_field_v1 double_field(const char* key, double value) {
+  lattice_log_field_v1 field{};
+  field.struct_size = sizeof(field);
+  field.key = key;
+  field.type = LATTICE_LOG_VALUE_DOUBLE;
+  field.value.double_value = value;
+  return field;
+}
+
+void log(lattice_log_level_v1 level, std::string_view component,
+         std::string_view message,
+         std::span<const lattice_log_field_v1> fields = {}) {
+  (void)lattice::core::logging::write(level, component, message, fields);
+}
+
+void log_debug(std::string_view component, std::string_view message,
+               std::span<const lattice_log_field_v1> fields = {}) {
+  log(LATTICE_LOG_LEVEL_DEBUG, component, message, fields);
+}
 
 void set_text(lattice_ui_widget* widget, const std::string& text) {
   if (widget != nullptr)
@@ -59,7 +103,7 @@ class VisualizerTestApp final {
                   std::string* error) {
     debug_ = debug;
     lua_view_.set_debug(debug_);
-    if (debug_) std::fprintf(stderr, "[debug] starting audio visualizer test\n");
+    log_debug("startup", "starting audio visualizer test");
     std::ifstream font(font_path, std::ios::binary);
     if (!font) {
       *error = "unable to open UI font: " + font_path;
@@ -109,14 +153,19 @@ class VisualizerTestApp final {
     }
 
     const auto& sources = monitor_->sources();
-    if (debug_) {
-      std::fprintf(stderr, "[debug] discovered %zu audio source(s)\n",
-                   sources.size());
-      for (std::size_t index = 0; index < sources.size(); ++index)
-        std::fprintf(stderr, "[debug] source[%zu] label=\"%s\" node=\"%s\" monitor=%u\n",
-                     index, sources[index].label.c_str(),
-                     sources[index].node_name.c_str(),
-                     sources[index].sink_monitor ? 1u : 0u);
+    const auto count_field = uint64_field(
+        "source_count", static_cast<uint64_t>(sources.size()));
+    log_debug("audio-source", "discovered PipeWire sources",
+              std::span(&count_field, 1));
+    for (std::size_t index = 0; index < sources.size(); ++index) {
+      const auto index_field = uint64_field("index", index);
+      const auto label_field = string_field("label", sources[index].label.c_str());
+      const auto node_field = string_field("node", sources[index].node_name.c_str());
+      const auto monitor_field = uint64_field(
+          "sink_monitor", sources[index].sink_monitor ? 1u : 0u);
+      const lattice_log_field_v1 fields[] = {
+          index_field, label_field, node_field, monitor_field};
+      log_debug("audio-source", "available source", fields);
     }
     if (sources.empty()) {
       set_text(status_, "No PipeWire audio sources are available");
@@ -270,18 +319,20 @@ class VisualizerTestApp final {
         static_cast<std::size_t>(selected) >= self->monitor_->sources().size())
       return;
     if (!self->monitor_->select_source(static_cast<std::size_t>(selected))) {
-      if (self->debug_)
-        std::fprintf(stderr, "[debug] source selection queue failed index=%d\n",
-                     selected);
+      const auto index_field = uint64_field("index", selected);
+      log_debug("audio-source", "source selection queue failed",
+                std::span(&index_field, 1));
       set_text(self->status_, "Unable to queue audio source selection");
       return;
     }
     set_text(self->status_, "Connecting to " + self->monitor_->sources()[
         static_cast<std::size_t>(selected)].label);
-    if (self->debug_)
-      std::fprintf(stderr, "[debug] selected source index=%d label=\"%s\"\n",
-                   selected, self->monitor_->sources()[
-                       static_cast<std::size_t>(selected)].label.c_str());
+    const auto index_field = uint64_field("index", selected);
+    const auto label_field = string_field(
+        "label", self->monitor_->sources()[
+            static_cast<std::size_t>(selected)].label.c_str());
+    const lattice_log_field_v1 fields[] = {index_field, label_field};
+    log_debug("audio-source", "selected source", fields);
   }
 
   static void view_changed(void* user_data, lattice_ui_widget* dropdown) {
@@ -295,9 +346,10 @@ class VisualizerTestApp final {
       return;
     const char* path = selected == 0 ? AUDIO_VISUALIZER_BARS_LUA_PATH
                                      : AUDIO_VISUALIZER_WAVE_LUA_PATH;
-    if (self->debug_)
-      std::fprintf(stderr, "[debug] view dropdown changed value=%d path=%s\n",
-                   selected, path);
+    const auto value_field = uint64_field("value", selected);
+    const auto path_field = string_field("path", path);
+    const lattice_log_field_v1 fields[] = {value_field, path_field};
+    log_debug("visualizer-view", "view dropdown changed", fields);
     std::string error;
     if (!self->lua_view_.select_view(path, &error)) {
       set_text(self->view_status_, "Unable to load view: " + error);
@@ -305,9 +357,10 @@ class VisualizerTestApp final {
     }
     set_text(self->view_status_, selected == 0 ? "Showing Bars view"
                                                : "Showing Wave view");
-    if (self->debug_)
-      std::fprintf(stderr, "[debug] selected visualizer view=%s\n",
-                   selected == 0 ? "bars" : "wave");
+    const auto view_field = string_field(
+        "view", selected == 0 ? "bars" : "wave");
+    log_debug("visualizer-view", "selected visualizer view",
+              std::span(&view_field, 1));
   }
 
   static void bars_changed(
@@ -336,9 +389,13 @@ class VisualizerTestApp final {
             task->bars.begin(), task->bars.end());
         const auto [wave_min, wave_max] = std::minmax_element(
             task->waveform.begin(), task->waveform.end());
-        std::fprintf(stderr,
-                     "[debug] audio update bars=[%.3f,%.3f] waveform=[%.3f,%.3f]\n",
-                     *bar_min, *bar_max, *wave_min, *wave_max);
+        const auto bar_min_field = double_field("bar_min", *bar_min);
+        const auto bar_max_field = double_field("bar_max", *bar_max);
+        const auto wave_min_field = double_field("waveform_min", *wave_min);
+        const auto wave_max_field = double_field("waveform_max", *wave_max);
+        const lattice_log_field_v1 fields[] = {
+            bar_min_field, bar_max_field, wave_min_field, wave_max_field};
+        log_debug("audio", "audio snapshot updated", fields);
         task->owner->last_audio_debug_ = now;
       }
     }
@@ -395,10 +452,26 @@ int main(int argc, char** argv) {
       return 2;
     }
   }
+
+  std::string logging_error;
+  const auto minimum_level =
+      debug ? LATTICE_LOG_LEVEL_DEBUG : LATTICE_LOG_LEVEL_INFO;
+  if (lattice::core::logging::configure(
+          {"lattice-audio-visualizer-test", minimum_level},
+          &logging_error) != LATTICE_LOG_RESULT_OK) {
+    std::fprintf(stderr,
+                 "lattice-audio-visualizer-test: unable to configure logging: %s\n",
+                 logging_error.c_str());
+    return 1;
+  }
+  LoggingLifetime logging_lifetime;
+  log(LATTICE_LOG_LEVEL_INFO, "startup", "starting audio visualizer test");
+  if (debug) log_debug("startup", "debug logging enabled");
+
   VisualizerTestApp ui;
   std::string error;
   if (!ui.initialize(font_path, debug, &error)) {
-    std::fprintf(stderr, "lattice-audio-visualizer-test: %s\n", error.c_str());
+    log(LATTICE_LOG_LEVEL_ERROR, "startup", error);
     return 1;
   }
 
@@ -408,7 +481,7 @@ int main(int argc, char** argv) {
   auto* application = lattice_toolkit_application_create_v1(
       &application_options, message.data(), message.size());
   if (application == nullptr) {
-    std::fprintf(stderr, "lattice-audio-visualizer-test: %s\n", message.data());
+    log(LATTICE_LOG_LEVEL_ERROR, "application", message.data());
     return 1;
   }
 
@@ -430,19 +503,21 @@ int main(int argc, char** argv) {
   if (lattice_toolkit_window_create_v1(
           application, &window_options, nullptr, nullptr, &window,
           message.data(), message.size()) != LATTICE_TOOLKIT_RESULT_OK) {
-    std::fprintf(stderr, "lattice-audio-visualizer-test: %s\n", message.data());
+    log(LATTICE_LOG_LEVEL_ERROR, "window", message.data());
     lattice_toolkit_application_destroy(application);
     return 1;
   }
 
   if (!ui.start_audio(application, &error)) {
-    std::fprintf(stderr, "lattice-audio-visualizer-test: %s\n", error.c_str());
+    log(LATTICE_LOG_LEVEL_ERROR, "audio-source", error);
   }
   const auto result = lattice_toolkit_application_run_v1(
       application, message.data(), message.size());
   ui.stop_audio();
   if (result != LATTICE_TOOLKIT_RESULT_OK)
-    std::fprintf(stderr, "lattice-audio-visualizer-test: %s\n", message.data());
+    log(LATTICE_LOG_LEVEL_ERROR, "application", message.data());
+  else
+    log(LATTICE_LOG_LEVEL_INFO, "application", "application stopped");
   lattice_toolkit_window_destroy(window);
   lattice_toolkit_application_destroy(application);
   return result == LATTICE_TOOLKIT_RESULT_OK ? 0 : 1;

@@ -1,10 +1,38 @@
 #include "lua_bars_view.hpp"
 
+#include <lattice/core/log.hpp>
+
 #include <algorithm>
-#include <cstdio>
 #include <cstring>
 
 namespace visualizer_test {
+namespace {
+
+lattice_log_field_v1 string_field(const char* key, const char* value) {
+  lattice_log_field_v1 field{};
+  field.struct_size = sizeof(field);
+  field.key = key;
+  field.type = LATTICE_LOG_VALUE_STRING;
+  field.value.string_value = value;
+  return field;
+}
+
+lattice_log_field_v1 uint64_field(const char* key, uint64_t value) {
+  lattice_log_field_v1 field{};
+  field.struct_size = sizeof(field);
+  field.key = key;
+  field.type = LATTICE_LOG_VALUE_UINT64;
+  field.value.uint64_value = value;
+  return field;
+}
+
+void log_debug(const char* message,
+               std::span<const lattice_log_field_v1> fields = {}) {
+  (void)lattice::core::logging::write(LATTICE_LOG_LEVEL_DEBUG,
+                                      "visualizer-view", message, fields);
+}
+
+}  // namespace
 
 LuaBarsView::~LuaBarsView() {
   if (view_ != nullptr) lattice_canvas_lua_view_destroy(view_);
@@ -39,15 +67,21 @@ bool LuaBarsView::select_view(const char* script_path, std::string* error) {
     const char* detail = message[0] == '\0'
         ? "unable to load visualizer Lua view" : message;
     if (error != nullptr) *error = detail;
-    if (debug_)
-      std::fprintf(stderr, "[debug] Lua view load failed path=%s error=%s\n",
-                   script_path == nullptr ? "(null)" : script_path, detail);
+    if (debug_) {
+      const auto path_field = string_field(
+          "path", script_path == nullptr ? "(null)" : script_path);
+      const auto error_field = string_field("error", detail);
+      const lattice_log_field_v1 fields[] = {path_field, error_field};
+      log_debug("Lua view load failed", fields);
+    }
     return false;
   }
   selected_path_ = script_path;
   render_logged_ = false;
-  if (debug_)
-    std::fprintf(stderr, "[debug] Lua view loaded path=%s\n", script_path);
+  if (debug_) {
+    const auto path_field = string_field("path", script_path);
+    log_debug("Lua view loaded", std::span(&path_field, 1));
+  }
   return true;
 }
 
@@ -131,26 +165,31 @@ int LuaBarsView::render(const lattice_ui_rect_v1* bounds,
   if (result != LATTICE_CANVAS_LUA_RESULT_OK) {
     const std::string next_error = message[0] == '\0'
         ? "Lua visualizer rendering failed" : message;
-    if (debug_ && next_error != error_)
-      std::fprintf(stderr, "[debug] Lua view render failed frame=%llu error=%s\n",
-                   static_cast<unsigned long long>(context.frame_index),
-                   next_error.c_str());
+    if (debug_ && next_error != error_) {
+      const auto frame_field = uint64_field("frame", context.frame_index);
+      const auto error_field = string_field("error", next_error.c_str());
+      const lattice_log_field_v1 fields[] = {frame_field, error_field};
+      log_debug("Lua view render failed", fields);
+    }
     error_ = next_error;
     return 0;
   }
   if (debug_ && !render_logged_) {
     const auto commands_after =
         lattice_render_command_list_v2_count(commands);
-    std::fprintf(stderr,
-                 "[debug] Lua view rendered path=%s frame=%llu commands=%zu\n",
-                 selected_path_.c_str(),
-                 static_cast<unsigned long long>(context.frame_index),
-                 commands_after - commands_before);
+    const auto path_field = string_field("path", selected_path_.c_str());
+    const auto frame_field = uint64_field("frame", context.frame_index);
+    const auto command_field = uint64_field(
+        "commands", static_cast<uint64_t>(commands_after - commands_before));
+    const lattice_log_field_v1 fields[] = {
+        path_field, frame_field, command_field};
+    log_debug("Lua view rendered", fields);
     render_logged_ = true;
   }
-  if (debug_ && !error_.empty())
-    std::fprintf(stderr, "[debug] Lua view rendering recovered frame=%llu\n",
-                 static_cast<unsigned long long>(context.frame_index));
+  if (debug_ && !error_.empty()) {
+    const auto frame_field = uint64_field("frame", context.frame_index);
+    log_debug("Lua view rendering recovered", std::span(&frame_field, 1));
+  }
   error_.clear();
   return 1;
 }

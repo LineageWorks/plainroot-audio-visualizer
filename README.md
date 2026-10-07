@@ -45,9 +45,11 @@ PipeWire capture, Cava spectrum analysis, and the visualizer API in a focused
 toolkit window. In the LatticeDesktop workspace, run it with
 `just audio-visualizer-test`. The app is a separate consumer and does not add
 audio capture or toolkit dependencies to the visualizer library.
-Pass `--debug` to the executable to log source discovery and selection, view
-loads and rendering failures, and periodic audio level ranges. Use `--font PATH`
-to select a UI font; a positional font path remains supported.
+Pass `--debug` to the executable to enable `lattice-core` debug logging for
+source discovery and selection, view loads and rendering failures, and periodic
+audio level ranges. Records include structured fields for paths, source names,
+sample ranges, and emitted draw-command counts. Use `--font PATH` to select a
+UI font; a positional font path remains supported.
 
 This first version is stateless between frames. Temporal smoothing, waveform
 mapping, and animated rendering policies can be added when multiple consumers
