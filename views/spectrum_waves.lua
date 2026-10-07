@@ -1,35 +1,47 @@
--- Draw several smooth traces whose amplitude follows the spectrum bins.
+-- Draw a small bundle of traces from normalized PCM waveform samples.
+-- The traces share the same center baseline and follow the same signal so
+-- they read as one layered shape instead of separate oscillators.
 return {
   api_version = 1,
   render = function(ctx, canvas)
     local width = ctx.area.width
     local height = ctx.area.height
-    local bars = ctx.data.bars or {}
-    local bins = #bars
+    local samples = ctx.data.waveform or {}
+    local sample_count = #samples
     local wave_count = math.max(1, math.min(4,
         math.floor((ctx.data.wave_count or 3) + 0.5)))
-    if width <= 0 or height <= 0 or bins < 2 then
+    if width <= 0 or height <= 0 or sample_count < 2 then
       return
     end
 
+    local center = height * 0.5
+    local peak = 0
+    for _, sample in ipairs(samples) do
+      peak = math.max(peak, math.abs(sample))
+    end
     local base = ctx.theme.colors.accent
-    -- Curves are tessellated into rounded rectangle commands by the canvas.
-    -- A slightly wider stroke keeps four traces within its per-frame budget.
-    local thickness = math.max(5.0, height * 0.03)
-    for wave = 1, wave_count do
-      local color = {base[1], base[2], base[3], base[4] * (0.85 - wave * 0.08)}
-      local baseline = height * 0.5
+    if peak < 0.005 then
+      canvas.rect(0, center - 2, width, 4, base, 2)
+      return
+    end
+
+    -- The four layered traces share these denser PCM points. The wider stroke
+    -- keeps curve tessellation bounded by the canvas draw-command budget.
+    local point_count = math.min(sample_count, 256)
+    local thickness = math.max(4.0, height * 0.025)
+    for wave = wave_count, 1, -1 do
+      local alpha = 0.38 + (wave / wave_count) * 0.5
+      local color = {base[1], base[2], base[3], base[4] * alpha}
+      local scale = 0.84 + (wave / wave_count) * 0.16
       local function point(index)
-        local bounded = math.max(1, math.min(bins, index))
-        local progress = (bounded - 1) / (bins - 1)
-        local energy = math.max(0, math.min(1, bars[bounded] or 0))
-        local cycles = 1.2 + wave * 0.045
-        local phase = progress * math.pi * 2 * cycles + wave * 0.16
-        local amplitude = height * (0.02 + energy * 0.13) * (0.92 + wave * 0.025)
-        return progress * width, baseline + math.sin(phase) * amplitude
+        local bounded = math.max(1, math.min(point_count, index))
+        local progress = (bounded - 1) / (point_count - 1)
+        local sample_index = math.floor(progress * (sample_count - 1)) + 1
+        local amplitude = math.max(-1, math.min(1, samples[sample_index] or 0))
+        return progress * width, center - amplitude * height * 0.42 * scale
       end
 
-      for index = 1, bins - 1 do
+      for index = 1, point_count - 1 do
         local x0, y0 = point(index - 1)
         local x1, y1 = point(index)
         local x2, y2 = point(index + 1)
