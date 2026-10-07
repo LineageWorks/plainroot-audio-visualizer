@@ -25,9 +25,11 @@ return {
       return
     end
 
-    -- The four layered traces share these denser PCM points. The wider stroke
-    -- keeps curve tessellation bounded by the canvas draw-command budget.
-    local point_count = math.min(sample_count, 256)
+    -- Curves expand into many line commands, especially for high-frequency
+    -- PCM. Bound total points across the bundle to stay within Lua's command
+    -- budget while still sampling well beyond the 24 Cava bars.
+    local points_per_trace = math.max(32, math.floor(192 / wave_count))
+    local point_count = math.min(sample_count, points_per_trace)
     local thickness = math.max(4.0, height * 0.025)
     for wave = wave_count, 1, -1 do
       local alpha = 0.38 + (wave / wave_count) * 0.5
