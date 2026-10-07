@@ -10,17 +10,19 @@ return {
       return
     end
 
-    local gap = math.max(1, width * 0.003)
-    local sample_width = math.max(1, (width - gap * (count - 1)) / count)
+    -- Touching columns form a continuous filled waveform silhouette instead
+    -- of the separated frequency bars used by bars.lua.
+    local sample_width = width / count
     local center = height * 0.5
     local color = ctx.theme.colors.accent
+    canvas.rect(0, center - 1, width, 2,
+                {color[1], color[2], color[3], color[4] * 0.35}, 1)
     for index, sample in ipairs(samples) do
       local amplitude = math.max(-1, math.min(1, sample))
-      local sample_height = math.max(2, math.abs(amplitude) * height * 0.9)
+      local sample_height = math.max(2, math.abs(amplitude) * height * 0.92)
       local y = amplitude >= 0 and center - sample_height or center
-      local x = (index - 1) * (sample_width + gap)
-      canvas.rect(x, y, sample_width, sample_height, color,
-                  math.min(sample_width * 0.5, 3))
+      canvas.rect((index - 1) * sample_width, y, sample_width + 0.25,
+                  sample_height, color, 0)
     end
   end,
 }
