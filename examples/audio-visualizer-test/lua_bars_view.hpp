@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <string>
 
 namespace visualizer_test {
@@ -41,6 +42,8 @@ class LuaBarsView final {
   std::array<double, kWaveformSampleCount> waveform_{};
   uint64_t frame_index_ = 0;
   std::string error_;
+  std::string selected_path_;
+  bool render_logged_ = false;
   bool debug_ = false;
 };
 

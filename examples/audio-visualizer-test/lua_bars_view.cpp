@@ -44,6 +44,8 @@ bool LuaBarsView::select_view(const char* script_path, std::string* error) {
                    script_path == nullptr ? "(null)" : script_path, detail);
     return false;
   }
+  selected_path_ = script_path;
+  render_logged_ = false;
   if (debug_)
     std::fprintf(stderr, "[debug] Lua view loaded path=%s\n", script_path);
   return true;
@@ -122,6 +124,8 @@ int LuaBarsView::render(const lattice_ui_rect_v1* bounds,
         std::clamp(waveform_[index], -1.0, 1.0);
 
   char message[512]{};
+  const auto commands_before =
+      lattice_render_command_list_v2_count(commands);
   const auto result = lattice_canvas_lua_view_render_v1(
       view_, &context, commands, message, sizeof(message));
   if (result != LATTICE_CANVAS_LUA_RESULT_OK) {
@@ -133,6 +137,16 @@ int LuaBarsView::render(const lattice_ui_rect_v1* bounds,
                    next_error.c_str());
     error_ = next_error;
     return 0;
+  }
+  if (debug_ && !render_logged_) {
+    const auto commands_after =
+        lattice_render_command_list_v2_count(commands);
+    std::fprintf(stderr,
+                 "[debug] Lua view rendered path=%s frame=%llu commands=%zu\n",
+                 selected_path_.c_str(),
+                 static_cast<unsigned long long>(context.frame_index),
+                 commands_after - commands_before);
+    render_logged_ = true;
   }
   if (debug_ && !error_.empty())
     std::fprintf(stderr, "[debug] Lua view rendering recovered frame=%llu\n",
