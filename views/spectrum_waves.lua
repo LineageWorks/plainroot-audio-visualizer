@@ -2,7 +2,7 @@
 -- across the full width and shares the same bottom baseline.
 return {
   api_version = 1,
-  bar_count = 512,
+  bar_count = 256,
   render = function(ctx, canvas)
     local width = ctx.area.width
     local height = ctx.area.height

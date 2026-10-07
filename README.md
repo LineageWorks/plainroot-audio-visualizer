@@ -30,7 +30,7 @@ the `lattice-audio-visualizer` pkg-config module, and bundled Lua views under
 draws the same samples as a smoothed, rounded line using the Lua canvas curve
 primitive. Views may set `bar_count` in their returned table to request 0 to
 1024 spectrum bars from the host. `bars.lua` requests 12 and
-`spectrum_waves.lua` requests 512, splitting them into four 128-bin groups.
+`spectrum_waves.lua` requests 256, splitting them into four 64-bin groups.
 All views use `lattice-canvas-lua` and accept host-provided data and theme
 colors. Meson consumers can use:
 
