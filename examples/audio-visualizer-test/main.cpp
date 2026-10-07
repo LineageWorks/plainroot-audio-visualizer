@@ -259,16 +259,6 @@ class VisualizerTestApp final {
       *error = "unable to create visualizer view selector";
       return false;
     }
-    constexpr std::string_view wave_count_label = "Spectrum wave lines";
-    wave_count_slider_ = lattice_ui_slider_create_v1(
-        context_, wave_count_label.data(),
-        static_cast<uint32_t>(wave_count_label.size()), 1.0, 4.0, 1.0,
-        4.0, 0.0F, wave_count_changed, this);
-    if (wave_count_slider_ == nullptr) {
-      *error = "unable to create spectrum wave count control";
-      return false;
-    }
-    lua_view_.set_wave_count(4);
     constexpr std::string_view initial_view_status = "Showing Bars view";
     view_status_ = lattice_ui_label_create_v1(
         context_, initial_view_status.data(),
@@ -289,7 +279,6 @@ class VisualizerTestApp final {
     if (!add_child(column, title) || !add_child(column, detail) ||
         !add_child(column, source_label) || !add_child(column, source_dropdown_) ||
         !add_child(column, view_label) || !add_child(column, view_dropdown_) ||
-        !add_child(column, wave_count_slider_) ||
         !add_child(column, view_status_) ||
         !add_child(column, status_) || !add_child(column, visualizer)) {
       *error = "unable to create the visualizer test widgets";
@@ -364,14 +353,6 @@ class VisualizerTestApp final {
               std::span(&view_field, 1));
   }
 
-  static void wave_count_changed(void* user_data, lattice_ui_widget* slider) {
-    auto* self = static_cast<VisualizerTestApp*>(user_data);
-    double value = 4.0;
-    if (self != nullptr &&
-        lattice_ui_slider_get_value_v1(slider, &value) == LATTICE_UI_RESULT_OK)
-      self->lua_view_.set_wave_count(static_cast<uint32_t>(value + 0.5));
-  }
-
   static void bars_changed(
       void* user_data,
       const std::array<double, visualizer_test::AudioSourceMonitor::kBarCount>& bars,
@@ -420,7 +401,6 @@ class VisualizerTestApp final {
   lattice_ui_context* context_ = nullptr;
   lattice_ui_widget* source_dropdown_ = nullptr;
   lattice_ui_widget* view_dropdown_ = nullptr;
-  lattice_ui_widget* wave_count_slider_ = nullptr;
   lattice_ui_widget* view_status_ = nullptr;
   lattice_ui_widget* status_ = nullptr;
   lattice_toolkit_application* application_ = nullptr;

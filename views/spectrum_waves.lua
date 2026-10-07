@@ -8,8 +8,7 @@ return {
     local height = ctx.area.height
     local samples = ctx.data.waveform or {}
     local sample_count = #samples
-    local wave_count = math.max(1, math.min(4,
-        math.floor((ctx.data.wave_count or 3) + 0.5)))
+    local wave_count = 4
     if width <= 0 or height <= 0 or sample_count < 2 then
       return
     end
