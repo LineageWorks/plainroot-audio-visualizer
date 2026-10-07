@@ -18,14 +18,14 @@ return {
     local thickness = math.max(5.0, height * 0.03)
     for wave = 1, wave_count do
       local color = {base[1], base[2], base[3], base[4] * (0.85 - wave * 0.08)}
-      local baseline = height * wave / (wave_count + 1)
+      local baseline = height * 0.5
       local function point(index)
         local bounded = math.max(1, math.min(bins, index))
         local progress = (bounded - 1) / (bins - 1)
         local energy = math.max(0, math.min(1, bars[bounded] or 0))
-        local cycles = 1.15 + wave * 0.19
-        local phase = progress * math.pi * 2 * cycles + wave * 0.83
-        local amplitude = height * (0.025 + energy * 0.14)
+        local cycles = 1.2 + wave * 0.045
+        local phase = progress * math.pi * 2 * cycles + wave * 0.16
+        local amplitude = height * (0.02 + energy * 0.13) * (0.92 + wave * 0.025)
         return progress * width, baseline + math.sin(phase) * amplitude
       end
 
