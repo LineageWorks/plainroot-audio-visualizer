@@ -50,6 +50,10 @@ bool LuaBarsView::initialize(const char* script_path, std::string* error) {
     if (error != nullptr) *error = "unable to initialize Lua canvas options";
     return false;
   }
+  // PCM traces can tessellate into more rectangles than the generic Lua
+  // default allows. Keep a fixed per-frame ceiling while leaving headroom for
+  // energetic 2048-sample snapshots and several overlaid traces.
+  options.max_commands_per_call = 16'384;
   view_ = lattice_canvas_lua_view_create_v1(&options);
   if (view_ == nullptr) {
     if (error != nullptr) *error = "unable to create Lua canvas view";
