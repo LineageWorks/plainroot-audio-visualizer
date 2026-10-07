@@ -1,0 +1,129 @@
+#include "lua_bars_view.hpp"
+
+#include <algorithm>
+#include <cstring>
+
+namespace visualizer_test {
+
+LuaBarsView::~LuaBarsView() {
+  if (view_ != nullptr) lattice_canvas_lua_view_destroy(view_);
+}
+
+bool LuaBarsView::initialize(const char* script_path, std::string* error) {
+  if (script_path == nullptr || script_path[0] == '\0') {
+    if (error != nullptr) *error = "visualizer Lua view path is empty";
+    return false;
+  }
+  lattice_canvas_lua_options_v1 options{};
+  options.struct_size = sizeof(options);
+  if (lattice_canvas_lua_options_default_v1(&options) !=
+      LATTICE_CANVAS_LUA_RESULT_OK) {
+    if (error != nullptr) *error = "unable to initialize Lua canvas options";
+    return false;
+  }
+  view_ = lattice_canvas_lua_view_create_v1(&options);
+  if (view_ == nullptr) {
+    if (error != nullptr) *error = "unable to create Lua canvas view";
+    return false;
+  }
+  return select_view(script_path, error);
+}
+
+bool LuaBarsView::select_view(const char* script_path, std::string* error) {
+  char message[512]{};
+  if (view_ == nullptr || script_path == nullptr || script_path[0] == '\0' ||
+      lattice_canvas_lua_view_load_v1(view_, script_path, message,
+                                      sizeof(message)) !=
+          LATTICE_CANVAS_LUA_RESULT_OK) {
+    if (error != nullptr)
+      *error = message[0] == '\0' ? "unable to load visualizer Lua view"
+                                  : message;
+    return false;
+  }
+  return true;
+}
+
+void LuaBarsView::set_audio_data(
+    const std::array<double, kBarCount>& bars,
+    const std::array<double, kWaveformSampleCount>& waveform) noexcept {
+  bars_ = bars;
+  waveform_ = waveform;
+}
+
+void LuaBarsView::set_bars(
+    const std::array<double, kBarCount>& bars) noexcept {
+  bars_ = bars;
+}
+
+int LuaBarsView::render_callback(void* user_data,
+                                 const lattice_ui_rect_v1* bounds,
+                                 const lattice_ui_theme_v1* theme,
+                                 lattice_render_command_list_v2* commands) {
+  auto* self = static_cast<LuaBarsView*>(user_data);
+  return self == nullptr ? 0 : self->render(bounds, theme, commands);
+}
+
+int LuaBarsView::render(const lattice_ui_rect_v1* bounds,
+                        const lattice_ui_theme_v1* theme,
+                        lattice_render_command_list_v2* commands) {
+  if (view_ == nullptr || bounds == nullptr || theme == nullptr ||
+      commands == nullptr || bounds->width <= 0.0F || bounds->height <= 0.0F)
+    return 0;
+  std::array<lattice_canvas_lua_value_v1, kBarCount> bar_entries{};
+  std::array<lattice_canvas_lua_value_v1,
+      kWaveformSampleCount> waveform_entries{};
+  for (auto& entry : bar_entries) {
+    entry.struct_size = sizeof(entry);
+    entry.type = LATTICE_CANVAS_LUA_VALUE_NUMBER;
+  }
+  for (auto& entry : waveform_entries) {
+    entry.struct_size = sizeof(entry);
+    entry.type = LATTICE_CANVAS_LUA_VALUE_NUMBER;
+  }
+  lattice_canvas_lua_value_v1 bars{};
+  bars.struct_size = sizeof(bars);
+  bars.type = LATTICE_CANVAS_LUA_VALUE_ARRAY;
+  bars.name = "bars";
+  bars.name_length = 4;
+  bars.children = bar_entries.data();
+  bars.child_count = static_cast<uint32_t>(bar_entries.size());
+  lattice_canvas_lua_value_v1 waveform{};
+  waveform.struct_size = sizeof(waveform);
+  waveform.type = LATTICE_CANVAS_LUA_VALUE_ARRAY;
+  waveform.name = "waveform";
+  waveform.name_length = 8;
+  waveform.children = waveform_entries.data();
+  waveform.child_count = static_cast<uint32_t>(waveform_entries.size());
+  const lattice_canvas_lua_value_v1 inputs[] = {bars, waveform};
+
+  lattice_canvas_lua_context_v1 context{};
+  context.struct_size = sizeof(context);
+  context.area = {sizeof(context.area), bounds->x, bounds->y,
+                  bounds->width, bounds->height, 1.0F};
+  context.theme.struct_size = sizeof(context.theme);
+  context.theme.flags = LATTICE_CANVAS_LUA_THEME_DARK;
+  for (std::size_t role = 0; role < LATTICE_UI_COLOR_ROLE_COUNT; ++role)
+    std::memcpy(context.theme.colors[role], theme->colors[role],
+                sizeof(context.theme.colors[role]));
+  context.data = inputs;
+  context.data_count = 2;
+  context.frame_index = frame_index_++;
+
+  for (std::size_t index = 0; index < bars_.size(); ++index)
+    bar_entries[index].number_value = std::clamp(bars_[index], 0.0, 1.0);
+  for (std::size_t index = 0; index < waveform_.size(); ++index)
+    waveform_entries[index].number_value =
+        std::clamp(waveform_[index], -1.0, 1.0);
+
+  char message[512]{};
+  const auto result = lattice_canvas_lua_view_render_v1(
+      view_, &context, commands, message, sizeof(message));
+  if (result != LATTICE_CANVAS_LUA_RESULT_OK) {
+    error_ = message[0] == '\0' ? "Lua visualizer rendering failed" : message;
+    return 0;
+  }
+  error_.clear();
+  return 1;
+}
+
+}  // namespace visualizer_test

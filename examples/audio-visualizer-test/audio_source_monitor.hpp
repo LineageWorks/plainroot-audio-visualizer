@@ -20,8 +20,10 @@ struct AudioSource {
 class AudioSourceMonitor final {
  public:
   static constexpr std::size_t kBarCount = 24;
+  static constexpr std::size_t kWaveformSampleCount = 128;
   using BarsChangedFn = void (*)(
-      void*, const std::array<double, kBarCount>&);
+      void*, const std::array<double, kBarCount>&,
+      const std::array<double, kWaveformSampleCount>&);
 
   AudioSourceMonitor();
   ~AudioSourceMonitor();

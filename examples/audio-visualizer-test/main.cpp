@@ -1,5 +1,6 @@
 #include "audio_source_monitor.hpp"
 #include "audio_spectrum_processor.hpp"
+#include "lua_bars_view.hpp"
 
 #include <lattice/ui/ui.h>
 #include <lattice/ui/widgets.h>
@@ -85,6 +86,8 @@ class VisualizerTestApp final {
       *error = "unable to create UI context";
       return false;
     }
+    if (!lua_view_.initialize(AUDIO_VISUALIZER_BARS_LUA_PATH, error))
+      return false;
     return build_view(error);
   }
 
@@ -143,6 +146,8 @@ class VisualizerTestApp final {
   struct LevelsTask {
     VisualizerTestApp* owner;
     std::array<double, visualizer_test::AudioSourceMonitor::kBarCount> bars;
+    std::array<double,
+        visualizer_test::AudioSourceMonitor::kWaveformSampleCount> waveform;
   };
 
   bool build_view(std::string* error) {
@@ -151,6 +156,8 @@ class VisualizerTestApp final {
         context_, 24.0F, 24.0F, 24.0F, 24.0F, 1.0F);
     auto* column = lattice_ui_box_create_v1(
         context_, LATTICE_UI_AXIS_VERTICAL, 16.0F, 1.0F);
+    auto* visualizer = lattice_ui_scroll_area_create_v1(
+        context_, 0.0F, 176.0F, 1.0F);
     if (!add_child(root, padding) || !add_child(padding, column)) {
       *error = "unable to create the visualizer test layout";
       return false;
@@ -176,6 +183,25 @@ class VisualizerTestApp final {
         static_cast<uint32_t>(std::string_view(
             "Discovering PipeWire sources…").size()),
         0.0F, source_changed, this);
+    constexpr std::string_view view_heading = "Visualizer view";
+    auto* view_label = lattice_ui_label_create_v1(
+        context_, view_heading.data(),
+        static_cast<uint32_t>(view_heading.size()),
+        LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+    view_dropdown_ = lattice_ui_dropdown_create_v1(
+        context_, "Bars", 4, 0.0F, view_changed, this);
+    auto* bars_option = lattice_ui_list_box_option_create_v1(
+        context_, "Bars", 4, 0, 0.0F);
+    auto* wave_option = lattice_ui_list_box_option_create_v1(
+        context_, "Wave", 4, 1, 0.0F);
+    if (view_dropdown_ == nullptr || bars_option == nullptr ||
+        wave_option == nullptr || !add_child(view_dropdown_, bars_option) ||
+        !add_child(view_dropdown_, wave_option) ||
+        lattice_ui_dropdown_set_value_v1(view_dropdown_, 0) !=
+            LATTICE_UI_RESULT_OK) {
+      *error = "unable to create visualizer view selector";
+      return false;
+    }
     constexpr std::string_view waiting_status = "Waiting for PipeWire";
     status_ = lattice_ui_label_create_v1(
         context_, waiting_status.data(),
@@ -191,9 +217,18 @@ class VisualizerTestApp final {
         context_, initial_meter.data(),
         static_cast<uint32_t>(initial_meter.size()),
         LATTICE_UI_COLOR_ACCENT, 0.0F);
+    if (visualizer == nullptr ||
+        lattice_ui_widget_set_render_callback_v1(
+            visualizer, visualizer_test::LuaBarsView::render_callback,
+            &lua_view_) != LATTICE_UI_RESULT_OK) {
+      *error = "unable to initialize bundled Lua visualizer view";
+      return false;
+    }
     if (!add_child(column, title) || !add_child(column, detail) ||
         !add_child(column, source_label) || !add_child(column, source_dropdown_) ||
-        !add_child(column, status_) || !add_child(column, meter_label) ||
+        !add_child(column, view_label) || !add_child(column, view_dropdown_) ||
+        !add_child(column, status_) || !add_child(column, visualizer) ||
+        !add_child(column, meter_label) ||
         !add_child(column, meter_)) {
       *error = "unable to create the visualizer test widgets";
       return false;
@@ -222,12 +257,29 @@ class VisualizerTestApp final {
         static_cast<std::size_t>(selected)].label);
   }
 
+  static void view_changed(void* user_data, lattice_ui_widget* dropdown) {
+    auto* self = static_cast<VisualizerTestApp*>(user_data);
+    int32_t selected = 0;
+    uint32_t has_value = 0;
+    if (self == nullptr ||
+        lattice_ui_dropdown_get_value_v1(dropdown, &selected, &has_value) !=
+            LATTICE_UI_RESULT_OK || has_value == 0)
+      return;
+    const char* path = selected == 0 ? AUDIO_VISUALIZER_BARS_LUA_PATH
+                                     : AUDIO_VISUALIZER_WAVE_LUA_PATH;
+    std::string error;
+    if (!self->lua_view_.select_view(path, &error))
+      set_text(self->status_, "Unable to load visualizer view: " + error);
+  }
+
   static void bars_changed(
       void* user_data,
-      const std::array<double, visualizer_test::AudioSourceMonitor::kBarCount>& bars) {
+      const std::array<double, visualizer_test::AudioSourceMonitor::kBarCount>& bars,
+      const std::array<double,
+          visualizer_test::AudioSourceMonitor::kWaveformSampleCount>& waveform) {
     auto* self = static_cast<VisualizerTestApp*>(user_data);
     if (self == nullptr || self->application_ == nullptr) return;
-    auto* task = new (std::nothrow) LevelsTask{self, bars};
+    auto* task = new (std::nothrow) LevelsTask{self, bars, waveform};
     if (task == nullptr) return;
     if (lattice_toolkit_application_post_v1(
             self->application_, update_levels, task, destroy_levels) !=
@@ -237,6 +289,7 @@ class VisualizerTestApp final {
 
   static void update_levels(void* data) {
     const auto* task = static_cast<const LevelsTask*>(data);
+    task->owner->lua_view_.set_audio_data(task->bars, task->waveform);
     set_text(task->owner->meter_, spectrum_line(task->bars));
   }
 
@@ -245,8 +298,10 @@ class VisualizerTestApp final {
   }
 
   std::vector<uint8_t> font_data_;
+  visualizer_test::LuaBarsView lua_view_;
   lattice_ui_context* context_ = nullptr;
   lattice_ui_widget* source_dropdown_ = nullptr;
+  lattice_ui_widget* view_dropdown_ = nullptr;
   lattice_ui_widget* status_ = nullptr;
   lattice_ui_widget* meter_ = nullptr;
   lattice_toolkit_application* application_ = nullptr;

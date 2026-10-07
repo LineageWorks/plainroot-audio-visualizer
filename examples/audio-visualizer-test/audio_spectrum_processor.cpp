@@ -39,6 +39,7 @@ bool AudioSpectrumProcessor::initialize(std::string* error) {
 
 void AudioSpectrumProcessor::reset() noexcept {
   for (auto& bar : bars_) bar.store(0.0, std::memory_order_release);
+  for (auto& sample : waveform_) sample.store(0.0, std::memory_order_release);
 }
 
 void AudioSpectrumProcessor::process(const float* interleaved,
@@ -64,6 +65,18 @@ void AudioSpectrumProcessor::process(const float* interleaved,
       energy += static_cast<double>(left) * left +
                 static_cast<double>(right) * right;
     }
+    for (std::size_t index = 0; index < waveform_.size(); ++index) {
+      const std::size_t frame = index * count / waveform_.size();
+      const float left = interleaved[(offset + frame) *
+          static_cast<std::size_t>(input_channels)];
+      const float right = input_channels > 1
+          ? interleaved[(offset + frame) *
+                static_cast<std::size_t>(input_channels) + 1]
+          : left;
+      waveform_[index].store(
+          std::clamp((static_cast<double>(left) + right) * 0.5, -1.0, 1.0),
+          std::memory_order_release);
+    }
     cava_execute(analyzer_input_.data(), static_cast<int>(count * 2),
                  spectrum_.data(), analyzer_);
     lattice_audio_visualizer_frame_v1 audio_frame{
@@ -88,6 +101,14 @@ AudioSpectrumProcessor::snapshot() const {
   std::array<double, AudioSourceMonitor::kBarCount> current{};
   for (std::size_t index = 0; index < current.size(); ++index)
     current[index] = bars_[index].load(std::memory_order_acquire);
+  return current;
+}
+
+std::array<double, AudioSourceMonitor::kWaveformSampleCount>
+AudioSpectrumProcessor::waveform_snapshot() const {
+  std::array<double, AudioSourceMonitor::kWaveformSampleCount> current{};
+  for (std::size_t index = 0; index < current.size(); ++index)
+    current[index] = waveform_[index].load(std::memory_order_acquire);
   return current;
 }
 

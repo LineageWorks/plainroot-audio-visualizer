@@ -29,6 +29,11 @@ install_headers(
   subdir: 'lattice/audio_visualizer',
 )
 
+install_data('views/bars.lua',
+  install_dir: get_option('datadir') / 'lattice-audio-visualizer' / 'views')
+install_data('views/wave.lua',
+  install_dir: get_option('datadir') / 'lattice-audio-visualizer' / 'views')
+
 pkg = import('pkgconfig')
 pkg.generate(
   visualizer_library,

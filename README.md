@@ -24,15 +24,19 @@ meson install -C builddir
 ```
 
 Installation provides `liblattice-audio-visualizer.so`, the public header,
-and a `lattice-audio-visualizer` pkg-config module. Meson consumers can use:
+the `lattice-audio-visualizer` pkg-config module, and bundled Lua views under
+`share/lattice-audio-visualizer/views`. `bars.lua` is the default view;
+`wave.lua` draws a waveform from normalized PCM samples. Both use
+`lattice-canvas-lua` and accept host-provided data and theme colors. Meson
+consumers can use:
 
 ```meson
 visualizer_dep = dependency('lattice-audio-visualizer', version: '>= 0.1.0')
 ```
 
-The library emits visual data, not draw commands. Wallpaperd, UI adapters, and
-other consumers can render the same levels as bars, curves, particles, or
-other project-specific effects.
+The library emits visual data, not draw commands. The bundled views are
+consumer assets: wallpaperd and the toolkit showcase use `bars.lua`, while the
+standalone test app can switch between `bars.lua` and `wave.lua`.
 
 ## Standalone test app
 

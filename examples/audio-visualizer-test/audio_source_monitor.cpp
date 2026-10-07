@@ -315,19 +315,26 @@ struct AudioSourceMonitor::Impl {
       std::condition_variable_any wake;
       std::unique_lock lock(wait_mutex);
       std::array<double, AudioSourceMonitor::kBarCount> previous{};
+      std::array<double, AudioSourceMonitor::kWaveformSampleCount>
+          previous_waveform{};
       previous.fill(-1.0);
       auto previous_publish = std::chrono::steady_clock::now();
       while (!token.stop_requested()) {
         const auto current = spectrum_processor.snapshot();
+        const auto current_waveform = spectrum_processor.waveform_snapshot();
         bool changed = false;
         for (size_t index = 0; index < current.size(); ++index) {
           changed = changed || std::abs(current[index] - previous[index]) > 0.002;
         }
+        for (std::size_t index = 0; index < current_waveform.size(); ++index)
+          changed = changed || std::abs(current_waveform[index] -
+                                        previous_waveform[index]) > 0.01;
         const auto now = std::chrono::steady_clock::now();
         if (callback != nullptr && (changed ||
             now - previous_publish >= std::chrono::milliseconds(500))) {
-          callback(callback_data, current);
+          callback(callback_data, current, current_waveform);
           previous = current;
+          previous_waveform = current_waveform;
           previous_publish = now;
         }
         wake.wait_for(lock, token, std::chrono::milliseconds(50),
