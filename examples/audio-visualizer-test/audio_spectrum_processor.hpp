@@ -43,6 +43,7 @@ class AudioSpectrumProcessor final {
   std::array<std::atomic<double>, AudioSourceMonitor::kBarCount> bars_{};
   std::array<std::atomic<double>,
       AudioSourceMonitor::kWaveformSampleCount> waveform_{};
+  std::atomic<std::size_t> waveform_write_index_{0};
 };
 
 }  // namespace visualizer_test
