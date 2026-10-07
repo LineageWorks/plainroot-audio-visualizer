@@ -202,6 +202,11 @@ class VisualizerTestApp final {
       *error = "unable to create visualizer view selector";
       return false;
     }
+    constexpr std::string_view initial_view_status = "Showing Bars view";
+    view_status_ = lattice_ui_label_create_v1(
+        context_, initial_view_status.data(),
+        static_cast<uint32_t>(initial_view_status.size()),
+        LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
     constexpr std::string_view waiting_status = "Waiting for PipeWire";
     status_ = lattice_ui_label_create_v1(
         context_, waiting_status.data(),
@@ -227,6 +232,7 @@ class VisualizerTestApp final {
     if (!add_child(column, title) || !add_child(column, detail) ||
         !add_child(column, source_label) || !add_child(column, source_dropdown_) ||
         !add_child(column, view_label) || !add_child(column, view_dropdown_) ||
+        !add_child(column, view_status_) ||
         !add_child(column, status_) || !add_child(column, visualizer) ||
         !add_child(column, meter_label) ||
         !add_child(column, meter_)) {
@@ -263,13 +269,18 @@ class VisualizerTestApp final {
     uint32_t has_value = 0;
     if (self == nullptr ||
         lattice_ui_dropdown_get_value_v1(dropdown, &selected, &has_value) !=
-            LATTICE_UI_RESULT_OK || has_value == 0)
+            LATTICE_UI_RESULT_OK || has_value == 0 ||
+        (selected != 0 && selected != 1))
       return;
     const char* path = selected == 0 ? AUDIO_VISUALIZER_BARS_LUA_PATH
                                      : AUDIO_VISUALIZER_WAVE_LUA_PATH;
     std::string error;
-    if (!self->lua_view_.select_view(path, &error))
-      set_text(self->status_, "Unable to load visualizer view: " + error);
+    if (!self->lua_view_.select_view(path, &error)) {
+      set_text(self->view_status_, "Unable to load view: " + error);
+      return;
+    }
+    set_text(self->view_status_, selected == 0 ? "Showing Bars view"
+                                               : "Showing Wave view");
   }
 
   static void bars_changed(
@@ -302,6 +313,7 @@ class VisualizerTestApp final {
   lattice_ui_context* context_ = nullptr;
   lattice_ui_widget* source_dropdown_ = nullptr;
   lattice_ui_widget* view_dropdown_ = nullptr;
+  lattice_ui_widget* view_status_ = nullptr;
   lattice_ui_widget* status_ = nullptr;
   lattice_ui_widget* meter_ = nullptr;
   lattice_toolkit_application* application_ = nullptr;
