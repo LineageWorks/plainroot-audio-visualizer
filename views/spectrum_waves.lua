@@ -13,7 +13,9 @@ return {
     end
 
     local base = ctx.theme.colors.accent
-    local thickness = math.max(1.5, height * 0.012)
+    -- Curves are tessellated into rounded rectangle commands by the canvas.
+    -- A slightly wider stroke keeps four traces within its per-frame budget.
+    local thickness = math.max(5.0, height * 0.03)
     for wave = 1, wave_count do
       local color = {base[1], base[2], base[3], base[4] * (0.85 - wave * 0.08)}
       local baseline = height * wave / (wave_count + 1)
