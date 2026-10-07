@@ -50,10 +50,10 @@ bool LuaBarsView::initialize(const char* script_path, std::string* error) {
     if (error != nullptr) *error = "unable to initialize Lua canvas options";
     return false;
   }
-  // PCM traces can tessellate into more rectangles than the generic Lua
-  // default allows. Keep a fixed per-frame ceiling while leaving headroom for
-  // energetic 2048-sample snapshots and several overlaid traces.
-  options.max_commands_per_call = 16'384;
+  // PCM trace curves can each expand into many clipped line segments. Allow
+  // the canvas API's full bounded command budget for energetic frames and
+  // several overlaid traces.
+  options.max_commands_per_call = 65'536;
   view_ = lattice_canvas_lua_view_create_v1(&options);
   if (view_ == nullptr) {
     if (error != nullptr) *error = "unable to create Lua canvas view";
