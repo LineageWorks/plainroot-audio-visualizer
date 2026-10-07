@@ -176,8 +176,10 @@ class VisualizerTestApp final {
         static_cast<uint32_t>(std::string_view(
             "Discovering PipeWire sources…").size()),
         0.0F, source_changed, this);
+    constexpr std::string_view waiting_status = "Waiting for PipeWire";
     status_ = lattice_ui_label_create_v1(
-        context_, "Waiting for PipeWire", 21,
+        context_, waiting_status.data(),
+        static_cast<uint32_t>(waiting_status.size()),
         LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
     constexpr std::string_view meter_title = "Spectrum output";
     auto* meter_label = lattice_ui_label_create_v1(
@@ -194,6 +196,10 @@ class VisualizerTestApp final {
         !add_child(column, status_) || !add_child(column, meter_label) ||
         !add_child(column, meter_)) {
       *error = "unable to create the visualizer test widgets";
+      return false;
+    }
+    if (lattice_ui_context_set_root_v1(context_, root) != LATTICE_UI_RESULT_OK) {
+      *error = "unable to set the visualizer test UI root";
       return false;
     }
     return true;
