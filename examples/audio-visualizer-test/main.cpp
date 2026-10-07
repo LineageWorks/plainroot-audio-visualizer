@@ -126,6 +126,7 @@ class VisualizerTestApp final {
   }
 
   lattice_ui_context* context() const noexcept { return context_; }
+  void set_window(lattice_toolkit_window* window) noexcept { window_ = window; }
 
   bool start_audio(lattice_toolkit_application* application,
                    std::string* error) {
@@ -244,16 +245,30 @@ class VisualizerTestApp final {
         context_, "Wave", 4, 1, 0.0F);
     auto* wave_line_option = lattice_ui_list_box_option_create_v1(
         context_, "Wave line", 9, 2, 0.0F);
+    auto* spectrum_waves_option = lattice_ui_list_box_option_create_v1(
+        context_, "Spectrum waves", 14, 3, 0.0F);
     if (view_dropdown_ == nullptr || bars_option == nullptr ||
         wave_option == nullptr || wave_line_option == nullptr ||
+        spectrum_waves_option == nullptr ||
         !add_child(view_dropdown_, bars_option) ||
         !add_child(view_dropdown_, wave_option) ||
         !add_child(view_dropdown_, wave_line_option) ||
+        !add_child(view_dropdown_, spectrum_waves_option) ||
         lattice_ui_dropdown_set_value_v1(view_dropdown_, 0) !=
             LATTICE_UI_RESULT_OK) {
       *error = "unable to create visualizer view selector";
       return false;
     }
+    constexpr std::string_view wave_count_label = "Spectrum wave lines";
+    wave_count_slider_ = lattice_ui_slider_create_v1(
+        context_, wave_count_label.data(),
+        static_cast<uint32_t>(wave_count_label.size()), 1.0, 4.0, 1.0,
+        4.0, 0.0F, wave_count_changed, this);
+    if (wave_count_slider_ == nullptr) {
+      *error = "unable to create spectrum wave count control";
+      return false;
+    }
+    lua_view_.set_wave_count(4);
     constexpr std::string_view initial_view_status = "Showing Bars view";
     view_status_ = lattice_ui_label_create_v1(
         context_, initial_view_status.data(),
@@ -274,6 +289,7 @@ class VisualizerTestApp final {
     if (!add_child(column, title) || !add_child(column, detail) ||
         !add_child(column, source_label) || !add_child(column, source_dropdown_) ||
         !add_child(column, view_label) || !add_child(column, view_dropdown_) ||
+        !add_child(column, wave_count_slider_) ||
         !add_child(column, view_status_) ||
         !add_child(column, status_) || !add_child(column, visualizer)) {
       *error = "unable to create the visualizer test widgets";
@@ -319,11 +335,12 @@ class VisualizerTestApp final {
     if (self == nullptr ||
         lattice_ui_dropdown_get_value_v1(dropdown, &selected, &has_value) !=
             LATTICE_UI_RESULT_OK || has_value == 0 ||
-        (selected < 0 || selected > 2))
+        (selected < 0 || selected > 3))
       return;
     const char* path = selected == 0 ? AUDIO_VISUALIZER_BARS_LUA_PATH
         : selected == 1 ? AUDIO_VISUALIZER_WAVE_LUA_PATH
-                        : AUDIO_VISUALIZER_WAVE_LINE_LUA_PATH;
+        : selected == 2 ? AUDIO_VISUALIZER_WAVE_LINE_LUA_PATH
+                        : AUDIO_VISUALIZER_SPECTRUM_WAVES_LUA_PATH;
     const auto value_field = uint64_field("value", selected);
     const auto path_field = string_field("path", path);
     const lattice_log_field_v1 fields[] = {value_field, path_field};
@@ -334,14 +351,25 @@ class VisualizerTestApp final {
       return;
     }
     const char* view_name = selected == 0 ? "bars"
-        : selected == 1 ? "wave" : "wave-line";
+        : selected == 1 ? "wave"
+        : selected == 2 ? "wave-line" : "spectrum-waves";
     const char* status = selected == 0 ? "Showing Bars view"
-        : selected == 1 ? "Showing Wave view" : "Showing Wave line view";
+        : selected == 1 ? "Showing Wave view"
+        : selected == 2 ? "Showing Wave line view"
+                        : "Showing Spectrum waves view";
     set_text(self->view_status_, status);
     const auto view_field = string_field(
         "view", view_name);
     log_debug("visualizer-view", "selected visualizer view",
               std::span(&view_field, 1));
+  }
+
+  static void wave_count_changed(void* user_data, lattice_ui_widget* slider) {
+    auto* self = static_cast<VisualizerTestApp*>(user_data);
+    double value = 4.0;
+    if (self != nullptr &&
+        lattice_ui_slider_get_value_v1(slider, &value) == LATTICE_UI_RESULT_OK)
+      self->lua_view_.set_wave_count(static_cast<uint32_t>(value + 0.5));
   }
 
   static void bars_changed(
@@ -362,6 +390,8 @@ class VisualizerTestApp final {
   static void update_levels(void* data) {
     const auto* task = static_cast<const LevelsTask*>(data);
     task->owner->lua_view_.set_audio_data(task->bars, task->waveform);
+    if (task->owner->window_ != nullptr)
+      (void)lattice_toolkit_window_request_redraw(task->owner->window_);
     if (task->owner->debug_) {
       const auto now = std::chrono::steady_clock::now();
       if (now - task->owner->last_audio_debug_ >= std::chrono::seconds(1)) {
@@ -390,9 +420,11 @@ class VisualizerTestApp final {
   lattice_ui_context* context_ = nullptr;
   lattice_ui_widget* source_dropdown_ = nullptr;
   lattice_ui_widget* view_dropdown_ = nullptr;
+  lattice_ui_widget* wave_count_slider_ = nullptr;
   lattice_ui_widget* view_status_ = nullptr;
   lattice_ui_widget* status_ = nullptr;
   lattice_toolkit_application* application_ = nullptr;
+  lattice_toolkit_window* window_ = nullptr;
   std::unique_ptr<visualizer_test::AudioSourceMonitor> monitor_;
   bool debug_ = false;
   std::chrono::steady_clock::time_point last_audio_debug_{};
@@ -487,6 +519,7 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  ui.set_window(window);
   if (!ui.start_audio(application, &error)) {
     log(LATTICE_LOG_LEVEL_ERROR, "audio-source", error);
   }

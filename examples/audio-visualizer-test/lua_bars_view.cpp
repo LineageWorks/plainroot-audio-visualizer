@@ -97,6 +97,10 @@ void LuaBarsView::set_bars(
   bars_ = bars;
 }
 
+void LuaBarsView::set_wave_count(uint32_t count) noexcept {
+  wave_count_ = std::clamp(count, 1u, 4u);
+}
+
 int LuaBarsView::render_callback(void* user_data,
                                  const lattice_ui_rect_v1* bounds,
                                  const lattice_ui_theme_v1* theme,
@@ -136,7 +140,13 @@ int LuaBarsView::render(const lattice_ui_rect_v1* bounds,
   waveform.name_length = 8;
   waveform.children = waveform_entries.data();
   waveform.child_count = static_cast<uint32_t>(waveform_entries.size());
-  const lattice_canvas_lua_value_v1 inputs[] = {bars, waveform};
+  lattice_canvas_lua_value_v1 wave_count{};
+  wave_count.struct_size = sizeof(wave_count);
+  wave_count.type = LATTICE_CANVAS_LUA_VALUE_NUMBER;
+  wave_count.name = "wave_count";
+  wave_count.name_length = 10;
+  wave_count.number_value = wave_count_;
+  const lattice_canvas_lua_value_v1 inputs[] = {bars, waveform, wave_count};
 
   lattice_canvas_lua_context_v1 context{};
   context.struct_size = sizeof(context);
@@ -148,7 +158,7 @@ int LuaBarsView::render(const lattice_ui_rect_v1* bounds,
     std::memcpy(context.theme.colors[role], theme->colors[role],
                 sizeof(context.theme.colors[role]));
   context.data = inputs;
-  context.data_count = 2;
+  context.data_count = 3;
   context.frame_index = frame_index_++;
 
   for (std::size_t index = 0; index < bars_.size(); ++index)

@@ -28,9 +28,9 @@ the `lattice-audio-visualizer` pkg-config module, and bundled Lua views under
 `share/lattice-audio-visualizer/views`. `bars.lua` is the default view;
 `wave.lua` draws a filled waveform from normalized PCM samples. `wave_line.lua`
 draws the same samples as a smoothed, rounded line using the Lua canvas curve
-primitive. The standalone test app can switch among all three views. Both use
-`lattice-canvas-lua` and accept host-provided data and theme colors. Meson
-consumers can use:
+primitive. `spectrum_waves.lua` adds up to four spectrum-driven traces, with a
+test-app slider to select their count. All views use `lattice-canvas-lua` and
+accept host-provided data and theme colors. Meson consumers can use:
 
 ```meson
 visualizer_dep = dependency('lattice-audio-visualizer', version: '>= 0.1.0')
@@ -38,7 +38,7 @@ visualizer_dep = dependency('lattice-audio-visualizer', version: '>= 0.1.0')
 
 The library emits visual data, not draw commands. The bundled views are
 consumer assets: wallpaperd and the toolkit showcase use `bars.lua`, while the
-standalone test app can switch between `bars.lua` and `wave.lua`.
+standalone test app can switch among the bundled views.
 
 ## Standalone test app
 

@@ -31,7 +31,9 @@ executable(
              '-DAUDIO_VISUALIZER_WAVE_LUA_PATH="' +
              (meson.current_source_dir() / '../../views/wave.lua') + '"',
              '-DAUDIO_VISUALIZER_WAVE_LINE_LUA_PATH="' +
-             (meson.current_source_dir() / '../../views/wave_line.lua') + '"'],
+             (meson.current_source_dir() / '../../views/wave_line.lua') + '"',
+             '-DAUDIO_VISUALIZER_SPECTRUM_WAVES_LUA_PATH="' +
+             (meson.current_source_dir() / '../../views/spectrum_waves.lua') + '"'],
   dependencies: [toolkit_dep, core_dep, ui_dep, visualizer_dep, canvas_lua_dep,
                  threads_dep, pipewire_dep, cava_dep],
   install: false,

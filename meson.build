@@ -35,6 +35,8 @@ install_data('views/wave.lua',
   install_dir: get_option('datadir') / 'lattice-audio-visualizer' / 'views')
 install_data('views/wave_line.lua',
   install_dir: get_option('datadir') / 'lattice-audio-visualizer' / 'views')
+install_data('views/spectrum_waves.lua',
+  install_dir: get_option('datadir') / 'lattice-audio-visualizer' / 'views')
 
 pkg = import('pkgconfig')
 pkg.generate(

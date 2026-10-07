@@ -27,6 +27,7 @@ class LuaBarsView final {
       const std::array<double, kBarCount>& bars,
       const std::array<double, kWaveformSampleCount>& waveform) noexcept;
   void set_bars(const std::array<double, kBarCount>& bars) noexcept;
+  void set_wave_count(uint32_t count) noexcept;
   static int render_callback(void* user_data,
                              const lattice_ui_rect_v1* bounds,
                              const lattice_ui_theme_v1* theme,
@@ -40,6 +41,7 @@ class LuaBarsView final {
   lattice_canvas_lua_view* view_ = nullptr;
   std::array<double, kBarCount> bars_{};
   std::array<double, kWaveformSampleCount> waveform_{};
+  uint32_t wave_count_ = 4;
   uint64_t frame_index_ = 0;
   std::string error_;
   std::string selected_path_;
