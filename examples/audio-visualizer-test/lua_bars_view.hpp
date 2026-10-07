@@ -12,7 +12,7 @@ namespace visualizer_test {
 
 class LuaBarsView final {
  public:
-  static constexpr std::size_t kBarCount = 24;
+  static constexpr std::size_t kBarCount = 96;
   static constexpr std::size_t kWaveformSampleCount = 2048;
 
   LuaBarsView() = default;
