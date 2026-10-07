@@ -26,7 +26,7 @@ return {
     -- The analyzer currently supplies 24 bins. Bound point count if a
     -- future analyzer configuration provides a larger spectrum.
     local point_count = math.min(sample_count, 24)
-    local thickness = math.max(2.0, height * 0.012)
+    local thickness = math.max(1.0, height * 0.006)
     for wave = wave_count, 1, -1 do
       local alpha = 0.38 + (wave / wave_count) * 0.5
       local color = {base[1], base[2], base[3], base[4] * alpha}
