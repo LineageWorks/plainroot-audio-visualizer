@@ -50,9 +50,9 @@ bool LuaBarsView::initialize(const char* script_path, std::string* error) {
     if (error != nullptr) *error = "unable to initialize Lua canvas options";
     return false;
   }
-  // PCM trace curves can each expand into many clipped line segments. Allow
-  // the canvas API's full bounded command budget for energetic frames and
-  // several overlaid traces.
+  // Spectrum trace curves can each expand into many clipped line segments.
+  // Allow the canvas API's full bounded command budget for energetic frames
+  // and several overlaid traces.
   options.max_commands_per_call = 65'536;
   view_ = lattice_canvas_lua_view_create_v1(&options);
   if (view_ == nullptr) {

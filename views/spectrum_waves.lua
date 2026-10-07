@@ -1,34 +1,31 @@
--- Draw a small bundle of traces from normalized PCM waveform samples.
--- The traces share the same center baseline and follow the same signal so
--- they read as one layered shape instead of separate oscillators.
+-- Draw four traces from the Cava spectrum bins. The traces share a bottom
+-- baseline and follow the same spectrum so they read as one layered shape.
 return {
   api_version = 1,
   render = function(ctx, canvas)
     local width = ctx.area.width
     local height = ctx.area.height
-    local samples = ctx.data.waveform or {}
-    local sample_count = #samples
+    local spectrum = ctx.data.bars or {}
+    local sample_count = #spectrum
     local wave_count = 4
     if width <= 0 or height <= 0 or sample_count < 2 then
       return
     end
 
-    local center = height * 0.5
+    local baseline = height * 0.88
     local peak = 0
-    for _, sample in ipairs(samples) do
-      peak = math.max(peak, math.abs(sample))
+    for _, level in ipairs(spectrum) do
+      peak = math.max(peak, math.max(0, math.min(1, level)))
     end
     local base = ctx.theme.colors.accent
     if peak < 0.005 then
-      canvas.rect(0, center - 2, width, 4, base, 2)
+      canvas.rect(0, baseline - 2, width, 4, base, 2)
       return
     end
 
-    -- Curves expand into many line commands, especially for high-frequency
-    -- PCM. Keep a fixed total point budget across the bundle so changing the
-    -- trace count cannot suddenly multiply curve tessellation work.
-    local points_per_trace = math.max(12, math.floor(48 / wave_count))
-    local point_count = math.min(sample_count, points_per_trace)
+    -- The analyzer currently supplies 24 bins. Bound point count if a
+    -- future analyzer configuration provides a larger spectrum.
+    local point_count = math.min(sample_count, 24)
     local thickness = math.max(2.0, height * 0.012)
     for wave = wave_count, 1, -1 do
       local alpha = 0.38 + (wave / wave_count) * 0.5
@@ -38,8 +35,8 @@ return {
         local bounded = math.max(1, math.min(point_count, index))
         local progress = (bounded - 1) / (point_count - 1)
         local sample_index = math.floor(progress * (sample_count - 1)) + 1
-        local amplitude = math.max(-1, math.min(1, samples[sample_index] or 0))
-        return progress * width, center - amplitude * height * 0.42 * scale
+        local amplitude = math.max(0, math.min(1, spectrum[sample_index] or 0))
+        return progress * width, baseline - amplitude * height * 0.76 * scale
       end
 
       for index = 1, point_count - 1 do
