@@ -10,7 +10,6 @@
 #include <algorithm>
 #include <array>
 #include <climits>
-#include <cmath>
 #include <chrono>
 #include <cstdio>
 #include <cstdint>
@@ -76,20 +75,6 @@ void set_text(lattice_ui_widget* widget, const std::string& text) {
 bool add_child(lattice_ui_widget* parent, lattice_ui_widget* child) {
   return parent != nullptr && child != nullptr &&
       lattice_ui_widget_add_child_v1(parent, child) == LATTICE_UI_RESULT_OK;
-}
-
-std::string spectrum_line(
-    const std::array<double, visualizer_test::AudioSourceMonitor::kBarCount>& bars) {
-  constexpr std::array<std::string_view, 9> levels = {
-      "·", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"};
-  std::string result;
-  result.reserve(bars.size() * 3);
-  for (const double value : bars) {
-    const auto level = static_cast<std::size_t>(std::lround(
-        std::clamp(value, 0.0, 1.0) * (levels.size() - 1)));
-    result += levels[level];
-  }
-  return result;
 }
 
 class VisualizerTestApp final {
@@ -279,16 +264,6 @@ class VisualizerTestApp final {
         context_, waiting_status.data(),
         static_cast<uint32_t>(waiting_status.size()),
         LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
-    constexpr std::string_view meter_title = "Spectrum output";
-    auto* meter_label = lattice_ui_label_create_v1(
-        context_, meter_title.data(), static_cast<uint32_t>(meter_title.size()),
-        LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
-    constexpr std::string_view initial_meter =
-        "························";
-    meter_ = lattice_ui_label_create_v1(
-        context_, initial_meter.data(),
-        static_cast<uint32_t>(initial_meter.size()),
-        LATTICE_UI_COLOR_ACCENT, 0.0F);
     if (visualizer == nullptr ||
         lattice_ui_widget_set_render_callback_v1(
             visualizer, visualizer_test::LuaBarsView::render_callback,
@@ -300,9 +275,7 @@ class VisualizerTestApp final {
         !add_child(column, source_label) || !add_child(column, source_dropdown_) ||
         !add_child(column, view_label) || !add_child(column, view_dropdown_) ||
         !add_child(column, view_status_) ||
-        !add_child(column, status_) || !add_child(column, visualizer) ||
-        !add_child(column, meter_label) ||
-        !add_child(column, meter_)) {
+        !add_child(column, status_) || !add_child(column, visualizer)) {
       *error = "unable to create the visualizer test widgets";
       return false;
     }
@@ -389,7 +362,6 @@ class VisualizerTestApp final {
   static void update_levels(void* data) {
     const auto* task = static_cast<const LevelsTask*>(data);
     task->owner->lua_view_.set_audio_data(task->bars, task->waveform);
-    set_text(task->owner->meter_, spectrum_line(task->bars));
     if (task->owner->debug_) {
       const auto now = std::chrono::steady_clock::now();
       if (now - task->owner->last_audio_debug_ >= std::chrono::seconds(1)) {
@@ -420,7 +392,6 @@ class VisualizerTestApp final {
   lattice_ui_widget* view_dropdown_ = nullptr;
   lattice_ui_widget* view_status_ = nullptr;
   lattice_ui_widget* status_ = nullptr;
-  lattice_ui_widget* meter_ = nullptr;
   lattice_toolkit_application* application_ = nullptr;
   std::unique_ptr<visualizer_test::AudioSourceMonitor> monitor_;
   bool debug_ = false;
