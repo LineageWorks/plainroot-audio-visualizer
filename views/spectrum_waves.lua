@@ -25,12 +25,40 @@ return {
     end
 
     local thickness = math.max(1.0, height * 0.006)
+    local gradient_stops = {
+      {
+        {0.05, 0.78, 1.00, 1},
+        {0.18, 0.36, 1.00, 1},
+      },
+      {
+        {0.18, 0.95, 0.72, 1},
+        {0.05, 0.62, 0.90, 1},
+      },
+      {
+        {1.00, 0.78, 0.20, 1},
+        {1.00, 0.32, 0.22, 1},
+      },
+      {
+        {1.00, 0.34, 0.72, 1},
+        {0.62, 0.28, 1.00, 1},
+      },
+    }
     for wave = wave_count, 1, -1 do
       local first_bin = math.floor((wave - 1) * sample_count / wave_count) + 1
       local last_bin = math.floor(wave * sample_count / wave_count)
       local point_count = last_bin - first_bin + 1
       local alpha = 0.38 + (wave / wave_count) * 0.5
-      local color = {base[1], base[2], base[3], base[4] * alpha}
+      local stops = gradient_stops[wave]
+      local start_color = stops[1]
+      local end_color = stops[2]
+      local function gradient_color(progress)
+        return {
+          start_color[1] + (end_color[1] - start_color[1]) * progress,
+          start_color[2] + (end_color[2] - start_color[2]) * progress,
+          start_color[3] + (end_color[3] - start_color[3]) * progress,
+          base[4] * alpha,
+        }
+      end
       local function point(index)
         local bounded = math.max(1, math.min(point_count, index))
         local progress = (bounded - 1) / (point_count - 1)
@@ -45,6 +73,8 @@ return {
         local x2, y2 = point(index + 1)
         local x3, y3 = point(index + 2)
         local tension = 1 / 6
+        local progress = (index - 1) / math.max(1, point_count - 2)
+        local color = gradient_color(progress)
         canvas.curve(x1, y1,
             x1 + (x2 - x0) * tension, y1 + (y2 - y0) * tension,
             x2 - (x3 - x1) * tension, y2 - (y3 - y1) * tension,
