@@ -29,7 +29,7 @@ class AudioSpectrumProcessor final {
 
  private:
   // cava_init() takes output bars per channel, not FFT input bins. Keep its
-  // output aligned with the 96-bin visualizer spectrum.
+  // output aligned with the 512-bin visualizer spectrum.
   static constexpr std::size_t kAnalyzerBarsPerChannel =
       AudioSourceMonitor::kBarCount;
   static constexpr std::size_t kAnalyzerChannels = 2;
