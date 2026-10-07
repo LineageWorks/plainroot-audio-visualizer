@@ -29,11 +29,11 @@ return {
     -- trace count cannot suddenly multiply curve tessellation work.
     local points_per_trace = math.max(12, math.floor(48 / wave_count))
     local point_count = math.min(sample_count, points_per_trace)
-    local thickness = math.max(6.0, height * 0.04)
+    local thickness = math.max(2.0, height * 0.012)
     for wave = wave_count, 1, -1 do
       local alpha = 0.38 + (wave / wave_count) * 0.5
       local color = {base[1], base[2], base[3], base[4] * alpha}
-      local scale = 0.84 + (wave / wave_count) * 0.16
+      local scale = 0.52 + (wave / wave_count) * 0.48
       local function point(index)
         local bounded = math.max(1, math.min(point_count, index))
         local progress = (bounded - 1) / (point_count - 1)
