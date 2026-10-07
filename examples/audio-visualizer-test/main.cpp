@@ -10,6 +10,7 @@
 #include <array>
 #include <climits>
 #include <cmath>
+#include <chrono>
 #include <cstdio>
 #include <cstdint>
 #include <fstream>
@@ -54,7 +55,11 @@ class VisualizerTestApp final {
     if (context_ != nullptr) lattice_ui_context_destroy(context_);
   }
 
-  bool initialize(const std::string& font_path, std::string* error) {
+  bool initialize(const std::string& font_path, bool debug,
+                  std::string* error) {
+    debug_ = debug;
+    lua_view_.set_debug(debug_);
+    if (debug_) std::fprintf(stderr, "[debug] starting audio visualizer test\n");
     std::ifstream font(font_path, std::ios::binary);
     if (!font) {
       *error = "unable to open UI font: " + font_path;
@@ -104,6 +109,15 @@ class VisualizerTestApp final {
     }
 
     const auto& sources = monitor_->sources();
+    if (debug_) {
+      std::fprintf(stderr, "[debug] discovered %zu audio source(s)\n",
+                   sources.size());
+      for (std::size_t index = 0; index < sources.size(); ++index)
+        std::fprintf(stderr, "[debug] source[%zu] label=\"%s\" node=\"%s\" monitor=%u\n",
+                     index, sources[index].label.c_str(),
+                     sources[index].node_name.c_str(),
+                     sources[index].sink_monitor ? 1u : 0u);
+    }
     if (sources.empty()) {
       set_text(status_, "No PipeWire audio sources are available");
       auto* option = lattice_ui_list_box_option_create_v1(
@@ -256,11 +270,18 @@ class VisualizerTestApp final {
         static_cast<std::size_t>(selected) >= self->monitor_->sources().size())
       return;
     if (!self->monitor_->select_source(static_cast<std::size_t>(selected))) {
+      if (self->debug_)
+        std::fprintf(stderr, "[debug] source selection queue failed index=%d\n",
+                     selected);
       set_text(self->status_, "Unable to queue audio source selection");
       return;
     }
     set_text(self->status_, "Connecting to " + self->monitor_->sources()[
         static_cast<std::size_t>(selected)].label);
+    if (self->debug_)
+      std::fprintf(stderr, "[debug] selected source index=%d label=\"%s\"\n",
+                   selected, self->monitor_->sources()[
+                       static_cast<std::size_t>(selected)].label.c_str());
   }
 
   static void view_changed(void* user_data, lattice_ui_widget* dropdown) {
@@ -274,6 +295,9 @@ class VisualizerTestApp final {
       return;
     const char* path = selected == 0 ? AUDIO_VISUALIZER_BARS_LUA_PATH
                                      : AUDIO_VISUALIZER_WAVE_LUA_PATH;
+    if (self->debug_)
+      std::fprintf(stderr, "[debug] view dropdown changed value=%d path=%s\n",
+                   selected, path);
     std::string error;
     if (!self->lua_view_.select_view(path, &error)) {
       set_text(self->view_status_, "Unable to load view: " + error);
@@ -281,6 +305,9 @@ class VisualizerTestApp final {
     }
     set_text(self->view_status_, selected == 0 ? "Showing Bars view"
                                                : "Showing Wave view");
+    if (self->debug_)
+      std::fprintf(stderr, "[debug] selected visualizer view=%s\n",
+                   selected == 0 ? "bars" : "wave");
   }
 
   static void bars_changed(
@@ -302,6 +329,19 @@ class VisualizerTestApp final {
     const auto* task = static_cast<const LevelsTask*>(data);
     task->owner->lua_view_.set_audio_data(task->bars, task->waveform);
     set_text(task->owner->meter_, spectrum_line(task->bars));
+    if (task->owner->debug_) {
+      const auto now = std::chrono::steady_clock::now();
+      if (now - task->owner->last_audio_debug_ >= std::chrono::seconds(1)) {
+        const auto [bar_min, bar_max] = std::minmax_element(
+            task->bars.begin(), task->bars.end());
+        const auto [wave_min, wave_max] = std::minmax_element(
+            task->waveform.begin(), task->waveform.end());
+        std::fprintf(stderr,
+                     "[debug] audio update bars=[%.3f,%.3f] waveform=[%.3f,%.3f]\n",
+                     *bar_min, *bar_max, *wave_min, *wave_max);
+        task->owner->last_audio_debug_ = now;
+      }
+    }
   }
 
   static void destroy_levels(void* data) {
@@ -318,16 +358,46 @@ class VisualizerTestApp final {
   lattice_ui_widget* meter_ = nullptr;
   lattice_toolkit_application* application_ = nullptr;
   std::unique_ptr<visualizer_test::AudioSourceMonitor> monitor_;
+  bool debug_ = false;
+  std::chrono::steady_clock::time_point last_audio_debug_{};
 };
 
 }  // namespace
 
 int main(int argc, char** argv) {
-  const std::string font_path = argc > 1
-      ? argv[1] : "/usr/share/fonts/TTF/DejaVuSans.ttf";
+  bool debug = false;
+  std::string font_path = "/usr/share/fonts/TTF/DejaVuSans.ttf";
+  bool font_path_set = false;
+  for (int index = 1; index < argc; ++index) {
+    const std::string_view argument(argv[index]);
+    if (argument == "--debug") {
+      debug = true;
+    } else if (argument == "--font") {
+      if (++index >= argc) {
+        std::fprintf(stderr, "Usage: %s [--debug] [--font PATH] [FONT_PATH]\n",
+                     argv[0]);
+        return 2;
+      }
+      font_path = argv[index];
+      font_path_set = true;
+    } else if (argument == "--help" || argument == "-h") {
+      std::printf("Usage: %s [--debug] [--font PATH] [FONT_PATH]\n",
+                  argv[0]);
+      return 0;
+    } else if (!argument.empty() && argument.front() == '-') {
+      std::fprintf(stderr, "Unknown option: %s\n", argv[index]);
+      return 2;
+    } else if (!font_path_set) {
+      font_path = argv[index];
+      font_path_set = true;
+    } else {
+      std::fprintf(stderr, "Only one font path may be provided\n");
+      return 2;
+    }
+  }
   VisualizerTestApp ui;
   std::string error;
-  if (!ui.initialize(font_path, &error)) {
+  if (!ui.initialize(font_path, debug, &error)) {
     std::fprintf(stderr, "lattice-audio-visualizer-test: %s\n", error.c_str());
     return 1;
   }

@@ -1,6 +1,7 @@
 #include "lua_bars_view.hpp"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 
 namespace visualizer_test {
@@ -35,11 +36,16 @@ bool LuaBarsView::select_view(const char* script_path, std::string* error) {
       lattice_canvas_lua_view_load_v1(view_, script_path, message,
                                       sizeof(message)) !=
           LATTICE_CANVAS_LUA_RESULT_OK) {
-    if (error != nullptr)
-      *error = message[0] == '\0' ? "unable to load visualizer Lua view"
-                                  : message;
+    const char* detail = message[0] == '\0'
+        ? "unable to load visualizer Lua view" : message;
+    if (error != nullptr) *error = detail;
+    if (debug_)
+      std::fprintf(stderr, "[debug] Lua view load failed path=%s error=%s\n",
+                   script_path == nullptr ? "(null)" : script_path, detail);
     return false;
   }
+  if (debug_)
+    std::fprintf(stderr, "[debug] Lua view loaded path=%s\n", script_path);
   return true;
 }
 
@@ -119,9 +125,18 @@ int LuaBarsView::render(const lattice_ui_rect_v1* bounds,
   const auto result = lattice_canvas_lua_view_render_v1(
       view_, &context, commands, message, sizeof(message));
   if (result != LATTICE_CANVAS_LUA_RESULT_OK) {
-    error_ = message[0] == '\0' ? "Lua visualizer rendering failed" : message;
+    const std::string next_error = message[0] == '\0'
+        ? "Lua visualizer rendering failed" : message;
+    if (debug_ && next_error != error_)
+      std::fprintf(stderr, "[debug] Lua view render failed frame=%llu error=%s\n",
+                   static_cast<unsigned long long>(context.frame_index),
+                   next_error.c_str());
+    error_ = next_error;
     return 0;
   }
+  if (debug_ && !error_.empty())
+    std::fprintf(stderr, "[debug] Lua view rendering recovered frame=%llu\n",
+                 static_cast<unsigned long long>(context.frame_index));
   error_.clear();
   return 1;
 }

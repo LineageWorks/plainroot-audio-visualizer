@@ -21,6 +21,7 @@ class LuaBarsView final {
 
   bool initialize(const char* script_path, std::string* error);
   bool select_view(const char* script_path, std::string* error);
+  void set_debug(bool enabled) noexcept { debug_ = enabled; }
   void set_audio_data(
       const std::array<double, kBarCount>& bars,
       const std::array<double, kWaveformSampleCount>& waveform) noexcept;
@@ -40,6 +41,7 @@ class LuaBarsView final {
   std::array<double, kWaveformSampleCount> waveform_{};
   uint64_t frame_index_ = 0;
   std::string error_;
+  bool debug_ = false;
 };
 
 }  // namespace visualizer_test
