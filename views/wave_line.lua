@@ -6,10 +6,13 @@ return {
     local width = ctx.area.width
     local height = ctx.area.height
     local samples = ctx.data.waveform or {}
-    local count = #samples
-    if count == 0 then
+    local sample_count = #samples
+    if sample_count == 0 then
       return
     end
+    -- The Lua canvas expands curves into rounded line commands. Keep the
+    -- rendered point count bounded while sampling across the full PCM frame.
+    local count = math.min(sample_count, 128)
 
     local center = height * 0.5
     local color = ctx.theme.colors.accent
@@ -36,7 +39,9 @@ return {
 
     local function point(index)
       local bounded = math.max(1, math.min(count, index))
-      return (bounded - 1) * width / (count - 1), sample_y(samples[bounded])
+      local progress = (bounded - 1) / (count - 1)
+      local sample_index = math.floor(progress * (sample_count - 1)) + 1
+      return progress * width, sample_y(samples[sample_index])
     end
     for index = 1, count - 1 do
       local x0, y0 = point(index - 1)
