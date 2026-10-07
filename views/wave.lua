@@ -1,6 +1,7 @@
 -- Input: data.waveform is a one-dimensional array of normalized PCM samples.
 return {
   api_version = 1,
+  bar_count = 0,
   render = function(ctx, canvas)
     local width = ctx.area.width
     local height = ctx.area.height

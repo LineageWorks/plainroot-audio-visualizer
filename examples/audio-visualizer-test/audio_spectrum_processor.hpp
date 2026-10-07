@@ -21,6 +21,7 @@ class AudioSpectrumProcessor final {
 
   bool initialize(std::string* error);
   void reset() noexcept;
+  void set_bar_count(uint32_t bar_count) noexcept;
   void process(const float* interleaved, std::size_t frame_count,
                int input_channels);
   std::array<double, AudioSourceMonitor::kBarCount> snapshot() const;
@@ -29,7 +30,7 @@ class AudioSpectrumProcessor final {
 
  private:
   // cava_init() takes output bars per channel, not FFT input bins. Keep its
-  // output aligned with the 512-bin visualizer spectrum.
+  // output aligned with the 1024-bin visualizer spectrum.
   static constexpr std::size_t kAnalyzerBarsPerChannel =
       AudioSourceMonitor::kBarCount;
   static constexpr std::size_t kAnalyzerChannels = 2;
@@ -44,6 +45,10 @@ class AudioSpectrumProcessor final {
   std::array<std::atomic<double>,
       AudioSourceMonitor::kWaveformSampleCount> waveform_{};
   std::atomic<std::size_t> waveform_write_index_{0};
+  std::atomic<uint32_t> requested_bar_count_{
+      static_cast<uint32_t>(AudioSourceMonitor::kBarCount)};
+  uint32_t active_bar_count_ =
+      static_cast<uint32_t>(AudioSourceMonitor::kBarCount);
 };
 
 }  // namespace visualizer_test

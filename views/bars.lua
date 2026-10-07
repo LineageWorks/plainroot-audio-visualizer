@@ -1,6 +1,7 @@
 -- Host data shape: data.bars = { 0.0, ... 1.0 }, one level per bar.
 return {
   api_version = 1,
+  bar_count = 12,
   render = function(ctx, canvas)
     local width = ctx.area.width
     local height = ctx.area.height

@@ -132,6 +132,7 @@ class VisualizerTestApp final {
                    std::string* error) {
     application_ = application;
     monitor_ = std::make_unique<visualizer_test::AudioSourceMonitor>();
+    monitor_->set_bar_count(lua_view_.requested_bar_count());
     if (!monitor_->start(application, bars_changed, this, error)) {
       if (error->empty()) *error = "PipeWire source discovery failed";
       set_text(status_, *error);
@@ -339,6 +340,8 @@ class VisualizerTestApp final {
       set_text(self->view_status_, "Unable to load view: " + error);
       return;
     }
+    if (self->monitor_ != nullptr)
+      self->monitor_->set_bar_count(self->lua_view_.requested_bar_count());
     const char* view_name = selected == 0 ? "bars"
         : selected == 1 ? "wave"
         : selected == 2 ? "wave-line" : "spectrum-waves";

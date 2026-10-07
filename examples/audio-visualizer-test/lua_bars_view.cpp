@@ -80,7 +80,14 @@ bool LuaBarsView::select_view(const char* script_path, std::string* error) {
     }
     return false;
   }
+  uint32_t requested_bar_count = 0;
+  if (lattice_canvas_lua_view_get_bar_count_v1(
+          view_, &requested_bar_count) != LATTICE_CANVAS_LUA_RESULT_OK) {
+    if (error != nullptr) *error = "unable to read view bar_count metadata";
+    return false;
+  }
   selected_path_ = script_path;
+  requested_bar_count_ = requested_bar_count;
   render_logged_ = false;
   if (debug_) {
     const auto path_field = string_field("path", script_path);
@@ -132,7 +139,8 @@ int LuaBarsView::render(const lattice_ui_rect_v1* bounds,
   bars.name = "bars";
   bars.name_length = 4;
   bars.children = bar_entries.data();
-  bars.child_count = static_cast<uint32_t>(bar_entries.size());
+  bars.child_count = std::min<uint32_t>(requested_bar_count_,
+      static_cast<uint32_t>(bar_entries.size()));
   lattice_canvas_lua_value_v1 waveform{};
   waveform.struct_size = sizeof(waveform);
   waveform.type = LATTICE_CANVAS_LUA_VALUE_ARRAY;

@@ -12,7 +12,7 @@ namespace visualizer_test {
 
 class LuaBarsView final {
  public:
-  static constexpr std::size_t kBarCount = 512;
+  static constexpr std::size_t kBarCount = 1024;
   static constexpr std::size_t kWaveformSampleCount = 2048;
 
   LuaBarsView() = default;
@@ -22,6 +22,7 @@ class LuaBarsView final {
 
   bool initialize(const char* script_path, std::string* error);
   bool select_view(const char* script_path, std::string* error);
+  uint32_t requested_bar_count() const noexcept { return requested_bar_count_; }
   void set_debug(bool enabled) noexcept { debug_ = enabled; }
   void set_audio_data(
       const std::array<double, kBarCount>& bars,
@@ -39,6 +40,7 @@ class LuaBarsView final {
 
   lattice_canvas_lua_view* view_ = nullptr;
   std::array<double, kBarCount> bars_{};
+  uint32_t requested_bar_count_ = 0;
   std::array<double, kWaveformSampleCount> waveform_{};
   uint64_t frame_index_ = 0;
   std::string error_;

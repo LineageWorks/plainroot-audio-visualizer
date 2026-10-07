@@ -20,7 +20,7 @@ extern "C" {
 #endif
 
 #define LATTICE_AUDIO_VISUALIZER_ABI_VERSION 1u
-#define LATTICE_AUDIO_VISUALIZER_MAX_BARS 512u
+#define LATTICE_AUDIO_VISUALIZER_MAX_BARS 1024u
 
 typedef struct lattice_audio_visualizer lattice_audio_visualizer;
 
