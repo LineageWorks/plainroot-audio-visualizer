@@ -215,7 +215,7 @@ class VisualizerTestApp final {
 
     constexpr std::string_view heading = "Audio Visualizer Test";
     constexpr std::string_view description =
-        "A focused test of PipeWire source selection, Cava analysis, and "
+        "A focused test of audio source selection, shared capture and analysis, and "
         "lattice-audio-visualizer output.";
     auto* title = lattice_ui_label_create_v1(
         context_, heading.data(), static_cast<uint32_t>(heading.size()),

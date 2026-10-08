@@ -45,7 +45,7 @@ standalone test app can switch among the bundled views.
 ## Standalone test app
 
 The optional `examples/audio-visualizer-test` app exercises source selection,
-PipeWire capture, Cava spectrum analysis, and the visualizer API in a focused
+`lattice-audio` capture and Cava analysis, and the visualizer API in a focused
 toolkit window. In the LatticeDesktop workspace, run it with
 `just audio-visualizer-test`. The app is a separate consumer and does not add
 audio capture or toolkit dependencies to the visualizer library.
