@@ -1,7 +1,8 @@
 -- Host data shape: data.bars = { 0.0, ... 1.0 }, one level per bar.
 return {
   api_version = 1,
-  bar_count = 12,
+  -- Maximum requested bars; wallpaperd's plugin setting selects the actual count.
+  bar_count = 1024,
   render = function(ctx, canvas)
     local width = ctx.area.width
     local height = ctx.area.height
@@ -11,7 +12,8 @@ return {
       return
     end
 
-    local gap = math.max(2, width * 0.008)
+    local gap = math.max(0, ctx.data.gap or 4)
+    local corner_radius = math.max(0, ctx.data.corner_radius or 6)
     local bar_width = math.max(1, (width - gap * (count - 1)) / count)
     local color = ctx.theme.colors.accent
     for index, level in ipairs(bars) do
@@ -19,7 +21,7 @@ return {
       local bar_height = math.max(2, bounded * height * 0.82)
       local x = (index - 1) * (bar_width + gap)
       canvas.rect(x, height - bar_height, bar_width, bar_height, color,
-                  math.min(bar_width * 0.5, 5))
+                  math.min(bar_width * 0.5, corner_radius))
     end
   end,
 }

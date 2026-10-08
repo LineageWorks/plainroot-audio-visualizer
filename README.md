@@ -29,7 +29,7 @@ the `lattice-audio-visualizer` pkg-config module, and bundled Lua views under
 `wave.lua` draws a filled waveform from normalized PCM samples. `wave_line.lua`
 draws the same samples as a smoothed, rounded line using the Lua canvas curve
 primitive. Views may set `bar_count` in their returned table to request 0 to
-1024 spectrum bars from the host. `bars.lua` requests 12 and
+1024 spectrum bars from the host. `bars.lua` permits up to 1024 and
 `spectrum_waves.lua` requests 256, splitting them into four 64-bin groups.
 All views use `lattice-canvas-lua` and accept host-provided data and theme
 colors. Meson consumers can use:
