@@ -11,10 +11,10 @@ project(
 
 toolkit_dep = dependency('lattice-toolkit', version: '>= 0.2.0')
 core_dep = dependency('lattice-core', version: '>= 0.1.0')
-ui_dep = dependency('lattice-ui', version: '>= 0.5.0')
+ui_dep = dependency('lattice-ui', version: '>= 0.6.0')
 visualizer_dep = dependency('lattice-audio-visualizer', version: '>= 0.1.0')
 audio_dep = dependency('lattice-audio', version: '>= 0.1.0')
-canvas_lua_dep = dependency('lattice-canvas-lua', version: '>= 0.1.0')
+canvas_lua_dep = dependency('lattice-canvas-lua', version: '>= 0.2.0')
 threads_dep = dependency('threads')
 pipewire_dep = dependency('libpipewire-0.3', version: '>= 0.3')
 

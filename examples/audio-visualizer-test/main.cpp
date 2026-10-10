@@ -101,21 +101,24 @@ class VisualizerTestApp final {
       return false;
     }
 
-    lattice_ui_theme_v1 theme{};
+    lattice_ui_theme_v3 theme{};
     theme.struct_size = sizeof(theme);
-    if (lattice_ui_theme_default_v1(LATTICE_UI_THEME_DARK, &theme) !=
+    if (lattice_ui_theme_default_v3(LATTICE_UI_THEME_DARK, &theme) !=
         LATTICE_UI_RESULT_OK) {
       *error = "unable to create the default UI theme";
       return false;
     }
-    lattice_ui_context_options_v1 options{};
+    lattice_ui_context_options_v4 options{};
     options.struct_size = sizeof(options);
+    options.base.struct_size = sizeof(options.base);
+    options.base.base.struct_size = sizeof(options.base.base);
+    options.base.base.base.struct_size = sizeof(options.base.base.base);
+    options.base.base.base.font_data = font_data_.data();
+    options.base.base.base.font_data_size = font_data_.size();
+    options.base.base.base.text_direction = LATTICE_UI_TEXT_LTR;
+    options.base.base.base.language = "en-US";
     options.theme = &theme;
-    options.font_data = font_data_.data();
-    options.font_data_size = font_data_.size();
-    options.text_direction = LATTICE_UI_TEXT_LTR;
-    options.language = "en-US";
-    context_ = lattice_ui_context_create_v1(&options);
+    context_ = lattice_ui_context_create_v4(&options);
     if (context_ == nullptr) {
       *error = "unable to create UI context";
       return false;
@@ -219,15 +222,15 @@ class VisualizerTestApp final {
         "lattice-audio-visualizer output.";
     auto* title = lattice_ui_label_create_v1(
         context_, heading.data(), static_cast<uint32_t>(heading.size()),
-        LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+        LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
     auto* detail = lattice_ui_label_create_v1(
         context_, description.data(), static_cast<uint32_t>(description.size()),
-        LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
+        LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
     constexpr std::string_view source_heading = "Audio source";
     auto* source_label = lattice_ui_label_create_v1(
         context_, source_heading.data(),
         static_cast<uint32_t>(source_heading.size()),
-        LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+        LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
     source_dropdown_ = lattice_ui_dropdown_create_v1(
         context_, "Discovering PipeWire sources…",
         static_cast<uint32_t>(std::string_view(
@@ -237,7 +240,7 @@ class VisualizerTestApp final {
     auto* view_label = lattice_ui_label_create_v1(
         context_, view_heading.data(),
         static_cast<uint32_t>(view_heading.size()),
-        LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+        LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
     view_dropdown_ = lattice_ui_dropdown_create_v1(
         context_, "Bars", 4, 0.0F, view_changed, this);
     auto* bars_option = lattice_ui_list_box_option_create_v1(
@@ -264,12 +267,12 @@ class VisualizerTestApp final {
     view_status_ = lattice_ui_label_create_v1(
         context_, initial_view_status.data(),
         static_cast<uint32_t>(initial_view_status.size()),
-        LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
+        LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
     constexpr std::string_view waiting_status = "Waiting for PipeWire";
     status_ = lattice_ui_label_create_v1(
         context_, waiting_status.data(),
         static_cast<uint32_t>(waiting_status.size()),
-        LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
+        LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
     if (visualizer == nullptr ||
         lattice_ui_widget_set_render_callback_v1(
             visualizer, visualizer_test::LuaBarsView::render_callback,

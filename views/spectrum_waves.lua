@@ -18,7 +18,7 @@ return {
     for _, level in ipairs(spectrum) do
       peak = math.max(peak, math.max(0, math.min(1, level)))
     end
-    local base = ctx.theme.colors.accent
+    local base = ctx.theme.colors.primary
     if peak < 0.005 then
       canvas.rect(0, baseline - 2, width, 4, base, 2)
       return

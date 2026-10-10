@@ -16,7 +16,7 @@ return {
     local count = math.min(sample_count, 128)
 
     local center = height * 0.5
-    local color = ctx.theme.colors.accent
+    local color = ctx.theme.colors.primary
     local peak = 0
     for _, sample in ipairs(samples) do
       peak = math.max(peak, math.abs(sample))

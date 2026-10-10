@@ -15,7 +15,7 @@ return {
     -- of the separated frequency bars used by bars.lua.
     local sample_width = width / count
     local center = height * 0.5
-    local color = ctx.theme.colors.accent
+    local color = ctx.theme.colors.primary
     local peak = 0
     for _, sample in ipairs(samples) do
       peak = math.max(peak, math.abs(sample))

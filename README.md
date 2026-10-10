@@ -35,7 +35,7 @@ All views use `lattice-canvas-lua` and accept host-provided data and theme
 colors. Meson consumers can use:
 
 ```meson
-visualizer_dep = dependency('lattice-audio-visualizer', version: '>= 0.1.0')
+visualizer_dep = dependency('lattice-audio-visualizer', version: '>= 0.2.0')
 ```
 
 The library emits visual data, not draw commands. The bundled views are
