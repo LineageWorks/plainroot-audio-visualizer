@@ -1,6 +1,6 @@
 #include "lua_bars_view.hpp"
 
-#include <lattice/core/log.hpp>
+#include <plainroot/core/log.hpp>
 
 #include <algorithm>
 #include <cstring>
@@ -8,34 +8,34 @@
 namespace visualizer_test {
 namespace {
 
-lattice_log_field_v1 string_field(const char* key, const char* value) {
-  lattice_log_field_v1 field{};
+plainroot_log_field_v1 string_field(const char* key, const char* value) {
+  plainroot_log_field_v1 field{};
   field.struct_size = sizeof(field);
   field.key = key;
-  field.type = LATTICE_LOG_VALUE_STRING;
+  field.type = PLAINROOT_LOG_VALUE_STRING;
   field.value.string_value = value;
   return field;
 }
 
-lattice_log_field_v1 uint64_field(const char* key, uint64_t value) {
-  lattice_log_field_v1 field{};
+plainroot_log_field_v1 uint64_field(const char* key, uint64_t value) {
+  plainroot_log_field_v1 field{};
   field.struct_size = sizeof(field);
   field.key = key;
-  field.type = LATTICE_LOG_VALUE_UINT64;
+  field.type = PLAINROOT_LOG_VALUE_UINT64;
   field.value.uint64_value = value;
   return field;
 }
 
 void log_debug(const char* message,
-               std::span<const lattice_log_field_v1> fields = {}) {
-  (void)lattice::core::logging::write(LATTICE_LOG_LEVEL_DEBUG,
+               std::span<const plainroot_log_field_v1> fields = {}) {
+  (void)plainroot::core::logging::write(PLAINROOT_LOG_LEVEL_DEBUG,
                                       "visualizer-view", message, fields);
 }
 
 }  // namespace
 
 LuaBarsView::~LuaBarsView() {
-  if (view_ != nullptr) lattice_canvas_lua_view_destroy(view_);
+  if (view_ != nullptr) plainroot_canvas_lua_view_destroy(view_);
 }
 
 bool LuaBarsView::initialize(const char* script_path, std::string* error) {
@@ -43,10 +43,10 @@ bool LuaBarsView::initialize(const char* script_path, std::string* error) {
     if (error != nullptr) *error = "visualizer Lua view path is empty";
     return false;
   }
-  lattice_canvas_lua_options_v1 options{};
+  plainroot_canvas_lua_options_v1 options{};
   options.struct_size = sizeof(options);
-  if (lattice_canvas_lua_options_default_v1(&options) !=
-      LATTICE_CANVAS_LUA_RESULT_OK) {
+  if (plainroot_canvas_lua_options_default_v1(&options) !=
+      PLAINROOT_CANVAS_LUA_RESULT_OK) {
     if (error != nullptr) *error = "unable to initialize Lua canvas options";
     return false;
   }
@@ -54,7 +54,7 @@ bool LuaBarsView::initialize(const char* script_path, std::string* error) {
   // Allow the canvas API's full bounded command budget for energetic frames
   // and several overlaid traces.
   options.max_commands_per_call = 65'536;
-  view_ = lattice_canvas_lua_view_create_v1(&options);
+  view_ = plainroot_canvas_lua_view_create_v1(&options);
   if (view_ == nullptr) {
     if (error != nullptr) *error = "unable to create Lua canvas view";
     return false;
@@ -65,9 +65,9 @@ bool LuaBarsView::initialize(const char* script_path, std::string* error) {
 bool LuaBarsView::select_view(const char* script_path, std::string* error) {
   char message[512]{};
   if (view_ == nullptr || script_path == nullptr || script_path[0] == '\0' ||
-      lattice_canvas_lua_view_load_v1(view_, script_path, message,
+      plainroot_canvas_lua_view_load_v1(view_, script_path, message,
                                       sizeof(message)) !=
-          LATTICE_CANVAS_LUA_RESULT_OK) {
+          PLAINROOT_CANVAS_LUA_RESULT_OK) {
     const char* detail = message[0] == '\0'
         ? "unable to load visualizer Lua view" : message;
     if (error != nullptr) *error = detail;
@@ -75,14 +75,14 @@ bool LuaBarsView::select_view(const char* script_path, std::string* error) {
       const auto path_field = string_field(
           "path", script_path == nullptr ? "(null)" : script_path);
       const auto error_field = string_field("error", detail);
-      const lattice_log_field_v1 fields[] = {path_field, error_field};
+      const plainroot_log_field_v1 fields[] = {path_field, error_field};
       log_debug("Lua view load failed", fields);
     }
     return false;
   }
   uint32_t requested_bar_count = 0;
-  if (lattice_canvas_lua_view_get_bar_count_v1(
-          view_, &requested_bar_count) != LATTICE_CANVAS_LUA_RESULT_OK) {
+  if (plainroot_canvas_lua_view_get_bar_count_v1(
+          view_, &requested_bar_count) != PLAINROOT_CANVAS_LUA_RESULT_OK) {
     if (error != nullptr) *error = "unable to read view bar_count metadata";
     return false;
   }
@@ -109,54 +109,54 @@ void LuaBarsView::set_bars(
 }
 
 int LuaBarsView::render_callback(void* user_data,
-                                 const lattice_ui_rect_v1* bounds,
-                                 const lattice_ui_theme_v1* theme,
-                                 lattice_render_command_list_v2* commands) {
+                                 const plainroot_ui_rect_v1* bounds,
+                                 const plainroot_ui_theme_v1* theme,
+                                 plainroot_render_command_list_v2* commands) {
   auto* self = static_cast<LuaBarsView*>(user_data);
   return self == nullptr ? 0 : self->render(bounds, theme, commands);
 }
 
-int LuaBarsView::render(const lattice_ui_rect_v1* bounds,
-                        const lattice_ui_theme_v1* theme,
-                        lattice_render_command_list_v2* commands) {
+int LuaBarsView::render(const plainroot_ui_rect_v1* bounds,
+                        const plainroot_ui_theme_v1* theme,
+                        plainroot_render_command_list_v2* commands) {
   if (view_ == nullptr || bounds == nullptr || theme == nullptr ||
       commands == nullptr || bounds->width <= 0.0F || bounds->height <= 0.0F)
     return 0;
-  std::array<lattice_canvas_lua_value_v1, kBarCount> bar_entries{};
-  std::array<lattice_canvas_lua_value_v1,
+  std::array<plainroot_canvas_lua_value_v1, kBarCount> bar_entries{};
+  std::array<plainroot_canvas_lua_value_v1,
       kWaveformSampleCount> waveform_entries{};
   for (auto& entry : bar_entries) {
     entry.struct_size = sizeof(entry);
-    entry.type = LATTICE_CANVAS_LUA_VALUE_NUMBER;
+    entry.type = PLAINROOT_CANVAS_LUA_VALUE_NUMBER;
   }
   for (auto& entry : waveform_entries) {
     entry.struct_size = sizeof(entry);
-    entry.type = LATTICE_CANVAS_LUA_VALUE_NUMBER;
+    entry.type = PLAINROOT_CANVAS_LUA_VALUE_NUMBER;
   }
-  lattice_canvas_lua_value_v1 bars{};
+  plainroot_canvas_lua_value_v1 bars{};
   bars.struct_size = sizeof(bars);
-  bars.type = LATTICE_CANVAS_LUA_VALUE_ARRAY;
+  bars.type = PLAINROOT_CANVAS_LUA_VALUE_ARRAY;
   bars.name = "bars";
   bars.name_length = 4;
   bars.children = bar_entries.data();
   bars.child_count = std::min<uint32_t>(requested_bar_count_,
       static_cast<uint32_t>(bar_entries.size()));
-  lattice_canvas_lua_value_v1 waveform{};
+  plainroot_canvas_lua_value_v1 waveform{};
   waveform.struct_size = sizeof(waveform);
-  waveform.type = LATTICE_CANVAS_LUA_VALUE_ARRAY;
+  waveform.type = PLAINROOT_CANVAS_LUA_VALUE_ARRAY;
   waveform.name = "waveform";
   waveform.name_length = 8;
   waveform.children = waveform_entries.data();
   waveform.child_count = static_cast<uint32_t>(waveform_entries.size());
-  const lattice_canvas_lua_value_v1 inputs[] = {bars, waveform};
+  const plainroot_canvas_lua_value_v1 inputs[] = {bars, waveform};
 
-  lattice_canvas_lua_context_v1 context{};
+  plainroot_canvas_lua_context_v1 context{};
   context.struct_size = sizeof(context);
   context.area = {sizeof(context.area), bounds->x, bounds->y,
                   bounds->width, bounds->height, 1.0F};
   context.theme.struct_size = sizeof(context.theme);
-  context.theme.flags = LATTICE_CANVAS_LUA_THEME_DARK;
-  for (std::size_t role = 0; role < LATTICE_UI_COLOR_ROLE_COUNT; ++role)
+  context.theme.flags = PLAINROOT_CANVAS_LUA_THEME_DARK;
+  for (std::size_t role = 0; role < PLAINROOT_UI_COLOR_ROLE_COUNT; ++role)
     std::memcpy(context.theme.colors[role], theme->colors[role],
                 sizeof(context.theme.colors[role]));
   context.data = inputs;
@@ -171,16 +171,16 @@ int LuaBarsView::render(const lattice_ui_rect_v1* bounds,
 
   char message[512]{};
   const auto commands_before =
-      lattice_render_command_list_v2_count(commands);
-  const auto result = lattice_canvas_lua_view_render_v1(
+      plainroot_render_command_list_v2_count(commands);
+  const auto result = plainroot_canvas_lua_view_render_v1(
       view_, &context, commands, message, sizeof(message));
-  if (result != LATTICE_CANVAS_LUA_RESULT_OK) {
+  if (result != PLAINROOT_CANVAS_LUA_RESULT_OK) {
     const std::string next_error = message[0] == '\0'
         ? "Lua visualizer rendering failed" : message;
     if (debug_ && next_error != error_) {
       const auto frame_field = uint64_field("frame", context.frame_index);
       const auto error_field = string_field("error", next_error.c_str());
-      const lattice_log_field_v1 fields[] = {frame_field, error_field};
+      const plainroot_log_field_v1 fields[] = {frame_field, error_field};
       log_debug("Lua view render failed", fields);
     }
     error_ = next_error;
@@ -188,12 +188,12 @@ int LuaBarsView::render(const lattice_ui_rect_v1* bounds,
   }
   if (debug_ && !render_logged_) {
     const auto commands_after =
-        lattice_render_command_list_v2_count(commands);
+        plainroot_render_command_list_v2_count(commands);
     const auto path_field = string_field("path", selected_path_.c_str());
     const auto frame_field = uint64_field("frame", context.frame_index);
     const auto command_field = uint64_field(
         "commands", static_cast<uint64_t>(commands_after - commands_before));
-    const lattice_log_field_v1 fields[] = {
+    const plainroot_log_field_v1 fields[] = {
         path_field, frame_field, command_field};
     log_debug("Lua view rendered", fields);
     render_logged_ = true;

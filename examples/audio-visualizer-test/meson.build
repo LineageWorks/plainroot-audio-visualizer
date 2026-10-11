@@ -1,5 +1,5 @@
 project(
-  'lattice-audio-visualizer-test',
+  'plainroot-audio-visualizer-test',
   'cpp',
   version: '0.1.0',
   meson_version: '>= 1.3.0',
@@ -9,17 +9,17 @@ project(
   ],
 )
 
-toolkit_dep = dependency('lattice-toolkit', version: '>= 0.2.0')
-core_dep = dependency('lattice-core', version: '>= 0.1.0')
-ui_dep = dependency('lattice-ui', version: '>= 0.6.0')
-visualizer_dep = dependency('lattice-audio-visualizer', version: '>= 0.1.0')
-audio_dep = dependency('lattice-audio', version: '>= 0.1.0')
-canvas_lua_dep = dependency('lattice-canvas-lua', version: '>= 0.2.0')
+toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.2.0')
+core_dep = dependency('plainroot-core', version: '>= 0.1.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.6.0')
+visualizer_dep = dependency('plainroot-audio-visualizer', version: '>= 0.1.0')
+audio_dep = dependency('plainroot-audio', version: '>= 0.1.0')
+canvas_lua_dep = dependency('plainroot-canvas-lua', version: '>= 0.2.0')
 threads_dep = dependency('threads')
 pipewire_dep = dependency('libpipewire-0.3', version: '>= 0.3')
 
 executable(
-  'lattice-audio-visualizer-test',
+  'plainroot-audio-visualizer-test',
   [
     'main.cpp',
     'audio_source_monitor.cpp',

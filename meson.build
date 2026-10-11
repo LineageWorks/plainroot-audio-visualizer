@@ -1,5 +1,5 @@
 project(
-  'lattice-audio-visualizer',
+  'plainroot-audio-visualizer',
   'cpp',
   version: '0.2.0',
   license: 'LGPL-3.0-or-later',
@@ -13,10 +13,10 @@ project(
 )
 
 visualizer_library = library(
-  'lattice-audio-visualizer',
+  'plainroot-audio-visualizer',
   'src/visualizer.cpp',
   include_directories: include_directories('include'),
-  cpp_args: ['-DLATTICE_AUDIO_VISUALIZER_BUILD', '-fvisibility-inlines-hidden'],
+  cpp_args: ['-DPLAINROOT_AUDIO_VISUALIZER_BUILD', '-fvisibility-inlines-hidden'],
   version: meson.project_version(),
   soversion: '0',
   gnu_symbol_visibility: 'hidden',
@@ -24,25 +24,25 @@ visualizer_library = library(
 )
 
 install_headers(
-  'include/lattice/audio_visualizer/visualizer.h',
-  'include/lattice/audio_visualizer/visualizer.hpp',
-  subdir: 'lattice/audio_visualizer',
+  'include/plainroot/audio_visualizer/visualizer.h',
+  'include/plainroot/audio_visualizer/visualizer.hpp',
+  subdir: 'plainroot/audio_visualizer',
 )
 
 install_data('views/bars.lua',
-  install_dir: get_option('datadir') / 'lattice-audio-visualizer' / 'views')
+  install_dir: get_option('datadir') / 'plainroot-audio-visualizer' / 'views')
 install_data('views/wave.lua',
-  install_dir: get_option('datadir') / 'lattice-audio-visualizer' / 'views')
+  install_dir: get_option('datadir') / 'plainroot-audio-visualizer' / 'views')
 install_data('views/wave_line.lua',
-  install_dir: get_option('datadir') / 'lattice-audio-visualizer' / 'views')
+  install_dir: get_option('datadir') / 'plainroot-audio-visualizer' / 'views')
 install_data('views/spectrum_waves.lua',
-  install_dir: get_option('datadir') / 'lattice-audio-visualizer' / 'views')
+  install_dir: get_option('datadir') / 'plainroot-audio-visualizer' / 'views')
 
 pkg = import('pkgconfig')
 pkg.generate(
   visualizer_library,
-  name: 'lattice-audio-visualizer',
-  description: 'Renderer-neutral audio visualization data for LatticeDesktop',
+  name: 'plainroot-audio-visualizer',
+  description: 'Renderer-neutral audio visualization data for PlainrootDE',
   version: meson.project_version(),
   subdirs: '.',
 )

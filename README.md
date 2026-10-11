@@ -1,15 +1,15 @@
-# lattice-audio-visualizer
+# plainroot-audio-visualizer
 
-`lattice-audio-visualizer` converts an application's audio snapshot into
+`plainroot-audio-visualizer` converts an application's audio snapshot into
 normalized visualization levels. It owns no audio capture, device selection,
 window system, UI, or renderer. The caller selects an audio source and passes
 its spectrum and level snapshot to the visualizer, then draws the resulting
 bar values using its rendering stack. The C++ wrapper in
-`<lattice/audio_visualizer/visualizer.hpp>` provides RAII ownership and accepts
+`<plainroot/audio_visualizer/visualizer.hpp>` provides RAII ownership and accepts
 output bars as a `std::span`.
 
 The versioned C API is in
-`<lattice/audio_visualizer/visualizer.h>`. It accepts channel-major spectrum
+`<plainroot/audio_visualizer/visualizer.h>`. It accepts channel-major spectrum
 data, combines channels, groups frequency bins into a configurable number of
 bars, and applies configurable amplitude compression. Audio level can be used
 as a fallback when the spectrum is silent. Processing uses caller-provided
@@ -23,19 +23,19 @@ meson compile -C builddir
 meson install -C builddir
 ```
 
-Installation provides `liblattice-audio-visualizer.so`, the public header,
-the `lattice-audio-visualizer` pkg-config module, and bundled Lua views under
-`share/lattice-audio-visualizer/views`. `bars.lua` is the default view;
+Installation provides `libplainroot-audio-visualizer.so`, the public header,
+the `plainroot-audio-visualizer` pkg-config module, and bundled Lua views under
+`share/plainroot-audio-visualizer/views`. `bars.lua` is the default view;
 `wave.lua` draws a filled waveform from normalized PCM samples. `wave_line.lua`
 draws the same samples as a smoothed, rounded line using the Lua canvas curve
 primitive. Views may set `bar_count` in their returned table to request 0 to
 1024 spectrum bars from the host. `bars.lua` permits up to 1024 and
 `spectrum_waves.lua` requests 256, splitting them into four 64-bin groups.
-All views use `lattice-canvas-lua` and accept host-provided data and theme
+All views use `plainroot-canvas-lua` and accept host-provided data and theme
 colors. Meson consumers can use:
 
 ```meson
-visualizer_dep = dependency('lattice-audio-visualizer', version: '>= 0.2.0')
+visualizer_dep = dependency('plainroot-audio-visualizer', version: '>= 0.2.0')
 ```
 
 The library emits visual data, not draw commands. The bundled views are
@@ -45,11 +45,11 @@ standalone test app can switch among the bundled views.
 ## Standalone test app
 
 The optional `examples/audio-visualizer-test` app exercises source selection,
-`lattice-audio` capture and Cava analysis, and the visualizer API in a focused
-toolkit window. In the LatticeDesktop workspace, run it with
+`plainroot-audio` capture and Cava analysis, and the visualizer API in a focused
+toolkit window. In the PlainrootDE workspace, run it with
 `just audio-visualizer-test`. The app is a separate consumer and does not add
 audio capture or toolkit dependencies to the visualizer library.
-Pass `--debug` to the executable to enable `lattice-core` debug logging for
+Pass `--debug` to the executable to enable `plainroot-core` debug logging for
 source discovery and selection, view loads and rendering failures, and periodic
 audio level ranges. Records include structured fields for paths, source names,
 sample ranges, and emitted draw-command counts. Use `--font PATH` to select a

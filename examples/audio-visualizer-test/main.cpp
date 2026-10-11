@@ -2,10 +2,10 @@
 #include "audio_spectrum_processor.hpp"
 #include "lua_bars_view.hpp"
 
-#include <lattice/ui/ui.h>
-#include <lattice/ui/widgets.h>
-#include <lattice/toolkit/toolkit.h>
-#include <lattice/core/log.hpp>
+#include <plainroot/ui/ui.h>
+#include <plainroot/ui/widgets.h>
+#include <plainroot/toolkit/toolkit.h>
+#include <plainroot/core/log.hpp>
 
 #include <algorithm>
 #include <array>
@@ -25,63 +25,63 @@ namespace {
 
 class LoggingLifetime final {
  public:
-  ~LoggingLifetime() { lattice::core::logging::shutdown(); }
+  ~LoggingLifetime() { plainroot::core::logging::shutdown(); }
 };
 
-lattice_log_field_v1 string_field(const char* key, const char* value) {
-  lattice_log_field_v1 field{};
+plainroot_log_field_v1 string_field(const char* key, const char* value) {
+  plainroot_log_field_v1 field{};
   field.struct_size = sizeof(field);
   field.key = key;
-  field.type = LATTICE_LOG_VALUE_STRING;
+  field.type = PLAINROOT_LOG_VALUE_STRING;
   field.value.string_value = value;
   return field;
 }
 
-lattice_log_field_v1 uint64_field(const char* key, uint64_t value) {
-  lattice_log_field_v1 field{};
+plainroot_log_field_v1 uint64_field(const char* key, uint64_t value) {
+  plainroot_log_field_v1 field{};
   field.struct_size = sizeof(field);
   field.key = key;
-  field.type = LATTICE_LOG_VALUE_UINT64;
+  field.type = PLAINROOT_LOG_VALUE_UINT64;
   field.value.uint64_value = value;
   return field;
 }
 
-lattice_log_field_v1 double_field(const char* key, double value) {
-  lattice_log_field_v1 field{};
+plainroot_log_field_v1 double_field(const char* key, double value) {
+  plainroot_log_field_v1 field{};
   field.struct_size = sizeof(field);
   field.key = key;
-  field.type = LATTICE_LOG_VALUE_DOUBLE;
+  field.type = PLAINROOT_LOG_VALUE_DOUBLE;
   field.value.double_value = value;
   return field;
 }
 
-void log(lattice_log_level_v1 level, std::string_view component,
+void log(plainroot_log_level_v1 level, std::string_view component,
          std::string_view message,
-         std::span<const lattice_log_field_v1> fields = {}) {
-  (void)lattice::core::logging::write(level, component, message, fields);
+         std::span<const plainroot_log_field_v1> fields = {}) {
+  (void)plainroot::core::logging::write(level, component, message, fields);
 }
 
 void log_debug(std::string_view component, std::string_view message,
-               std::span<const lattice_log_field_v1> fields = {}) {
-  log(LATTICE_LOG_LEVEL_DEBUG, component, message, fields);
+               std::span<const plainroot_log_field_v1> fields = {}) {
+  log(PLAINROOT_LOG_LEVEL_DEBUG, component, message, fields);
 }
 
-void set_text(lattice_ui_widget* widget, const std::string& text) {
+void set_text(plainroot_ui_widget* widget, const std::string& text) {
   if (widget != nullptr)
-    (void)lattice_ui_widget_set_text_v1(
+    (void)plainroot_ui_widget_set_text_v1(
         widget, text.data(), static_cast<uint32_t>(text.size()));
 }
 
-bool add_child(lattice_ui_widget* parent, lattice_ui_widget* child) {
+bool add_child(plainroot_ui_widget* parent, plainroot_ui_widget* child) {
   return parent != nullptr && child != nullptr &&
-      lattice_ui_widget_add_child_v1(parent, child) == LATTICE_UI_RESULT_OK;
+      plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK;
 }
 
 class VisualizerTestApp final {
  public:
   ~VisualizerTestApp() {
     stop_audio();
-    if (context_ != nullptr) lattice_ui_context_destroy(context_);
+    if (context_ != nullptr) plainroot_ui_context_destroy(context_);
   }
 
   bool initialize(const std::string& font_path, bool debug,
@@ -101,24 +101,24 @@ class VisualizerTestApp final {
       return false;
     }
 
-    lattice_ui_theme_v3 theme{};
+    plainroot_ui_theme_v3 theme{};
     theme.struct_size = sizeof(theme);
-    if (lattice_ui_theme_default_v3(LATTICE_UI_THEME_DARK, &theme) !=
-        LATTICE_UI_RESULT_OK) {
+    if (plainroot_ui_theme_default_v3(PLAINROOT_UI_THEME_DARK, &theme) !=
+        PLAINROOT_UI_RESULT_OK) {
       *error = "unable to create the default UI theme";
       return false;
     }
-    lattice_ui_context_options_v4 options{};
+    plainroot_ui_context_options_v4 options{};
     options.struct_size = sizeof(options);
     options.base.struct_size = sizeof(options.base);
     options.base.base.struct_size = sizeof(options.base.base);
     options.base.base.base.struct_size = sizeof(options.base.base.base);
     options.base.base.base.font_data = font_data_.data();
     options.base.base.base.font_data_size = font_data_.size();
-    options.base.base.base.text_direction = LATTICE_UI_TEXT_LTR;
+    options.base.base.base.text_direction = PLAINROOT_UI_TEXT_LTR;
     options.base.base.base.language = "en-US";
     options.theme = &theme;
-    context_ = lattice_ui_context_create_v4(&options);
+    context_ = plainroot_ui_context_create_v4(&options);
     if (context_ == nullptr) {
       *error = "unable to create UI context";
       return false;
@@ -128,10 +128,10 @@ class VisualizerTestApp final {
     return build_view(error);
   }
 
-  lattice_ui_context* context() const noexcept { return context_; }
-  void set_window(lattice_toolkit_window* window) noexcept { window_ = window; }
+  plainroot_ui_context* context() const noexcept { return context_; }
+  void set_window(plainroot_toolkit_window* window) noexcept { window_ = window; }
 
-  bool start_audio(lattice_toolkit_application* application,
+  bool start_audio(plainroot_toolkit_application* application,
                    std::string* error) {
     application_ = application;
     monitor_ = std::make_unique<visualizer_test::AudioSourceMonitor>();
@@ -153,13 +153,13 @@ class VisualizerTestApp final {
       const auto node_field = string_field("node", sources[index].node_name.c_str());
       const auto monitor_field = uint64_field(
           "sink_monitor", sources[index].sink_monitor ? 1u : 0u);
-      const lattice_log_field_v1 fields[] = {
+      const plainroot_log_field_v1 fields[] = {
           index_field, label_field, node_field, monitor_field};
       log_debug("audio-source", "available source", fields);
     }
     if (sources.empty()) {
       set_text(status_, "No PipeWire audio sources are available");
-      auto* option = lattice_ui_list_box_option_create_v1(
+      auto* option = plainroot_ui_list_box_option_create_v1(
           context_, "No sources available", 21, 0, 0.0F);
       return option != nullptr && add_child(source_dropdown_, option);
     }
@@ -170,7 +170,7 @@ class VisualizerTestApp final {
         return false;
       }
       const auto& label = sources[index].label;
-      auto* option = lattice_ui_list_box_option_create_v1(
+      auto* option = plainroot_ui_list_box_option_create_v1(
           context_, label.c_str(), static_cast<uint32_t>(label.size()),
           static_cast<int32_t>(index), 0.0F);
       if (!add_child(source_dropdown_, option)) {
@@ -178,8 +178,8 @@ class VisualizerTestApp final {
         return false;
       }
     }
-    if (lattice_ui_dropdown_set_value_v1(source_dropdown_, 0) !=
-        LATTICE_UI_RESULT_OK) {
+    if (plainroot_ui_dropdown_set_value_v1(source_dropdown_, 0) !=
+        PLAINROOT_UI_RESULT_OK) {
       *error = "unable to select the first audio source";
       return false;
     }
@@ -204,12 +204,12 @@ class VisualizerTestApp final {
   };
 
   bool build_view(std::string* error) {
-    auto* root = lattice_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
-    auto* padding = lattice_ui_padding_create_v1(
+    auto* root = plainroot_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
+    auto* padding = plainroot_ui_padding_create_v1(
         context_, 24.0F, 24.0F, 24.0F, 24.0F, 1.0F);
-    auto* column = lattice_ui_box_create_v1(
-        context_, LATTICE_UI_AXIS_VERTICAL, 16.0F, 1.0F);
-    auto* visualizer = lattice_ui_scroll_area_create_v1(
+    auto* column = plainroot_ui_box_create_v1(
+        context_, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 1.0F);
+    auto* visualizer = plainroot_ui_scroll_area_create_v1(
         context_, 0.0F, 176.0F, 1.0F);
     if (!add_child(root, padding) || !add_child(padding, column)) {
       *error = "unable to create the visualizer test layout";
@@ -219,37 +219,37 @@ class VisualizerTestApp final {
     constexpr std::string_view heading = "Audio Visualizer Test";
     constexpr std::string_view description =
         "A focused test of audio source selection, shared capture and analysis, and "
-        "lattice-audio-visualizer output.";
-    auto* title = lattice_ui_label_create_v1(
+        "plainroot-audio-visualizer output.";
+    auto* title = plainroot_ui_label_create_v1(
         context_, heading.data(), static_cast<uint32_t>(heading.size()),
-        LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
-    auto* detail = lattice_ui_label_create_v1(
+        PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+    auto* detail = plainroot_ui_label_create_v1(
         context_, description.data(), static_cast<uint32_t>(description.size()),
-        LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+        PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
     constexpr std::string_view source_heading = "Audio source";
-    auto* source_label = lattice_ui_label_create_v1(
+    auto* source_label = plainroot_ui_label_create_v1(
         context_, source_heading.data(),
         static_cast<uint32_t>(source_heading.size()),
-        LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
-    source_dropdown_ = lattice_ui_dropdown_create_v1(
+        PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+    source_dropdown_ = plainroot_ui_dropdown_create_v1(
         context_, "Discovering PipeWire sources…",
         static_cast<uint32_t>(std::string_view(
             "Discovering PipeWire sources…").size()),
         0.0F, source_changed, this);
     constexpr std::string_view view_heading = "Visualizer view";
-    auto* view_label = lattice_ui_label_create_v1(
+    auto* view_label = plainroot_ui_label_create_v1(
         context_, view_heading.data(),
         static_cast<uint32_t>(view_heading.size()),
-        LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
-    view_dropdown_ = lattice_ui_dropdown_create_v1(
+        PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+    view_dropdown_ = plainroot_ui_dropdown_create_v1(
         context_, "Bars", 4, 0.0F, view_changed, this);
-    auto* bars_option = lattice_ui_list_box_option_create_v1(
+    auto* bars_option = plainroot_ui_list_box_option_create_v1(
         context_, "Bars", 4, 0, 0.0F);
-    auto* wave_option = lattice_ui_list_box_option_create_v1(
+    auto* wave_option = plainroot_ui_list_box_option_create_v1(
         context_, "Wave", 4, 1, 0.0F);
-    auto* wave_line_option = lattice_ui_list_box_option_create_v1(
+    auto* wave_line_option = plainroot_ui_list_box_option_create_v1(
         context_, "Wave line", 9, 2, 0.0F);
-    auto* spectrum_waves_option = lattice_ui_list_box_option_create_v1(
+    auto* spectrum_waves_option = plainroot_ui_list_box_option_create_v1(
         context_, "Spectrum waves", 14, 3, 0.0F);
     if (view_dropdown_ == nullptr || bars_option == nullptr ||
         wave_option == nullptr || wave_line_option == nullptr ||
@@ -258,25 +258,25 @@ class VisualizerTestApp final {
         !add_child(view_dropdown_, wave_option) ||
         !add_child(view_dropdown_, wave_line_option) ||
         !add_child(view_dropdown_, spectrum_waves_option) ||
-        lattice_ui_dropdown_set_value_v1(view_dropdown_, 0) !=
-            LATTICE_UI_RESULT_OK) {
+        plainroot_ui_dropdown_set_value_v1(view_dropdown_, 0) !=
+            PLAINROOT_UI_RESULT_OK) {
       *error = "unable to create visualizer view selector";
       return false;
     }
     constexpr std::string_view initial_view_status = "Showing Bars view";
-    view_status_ = lattice_ui_label_create_v1(
+    view_status_ = plainroot_ui_label_create_v1(
         context_, initial_view_status.data(),
         static_cast<uint32_t>(initial_view_status.size()),
-        LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+        PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
     constexpr std::string_view waiting_status = "Waiting for PipeWire";
-    status_ = lattice_ui_label_create_v1(
+    status_ = plainroot_ui_label_create_v1(
         context_, waiting_status.data(),
         static_cast<uint32_t>(waiting_status.size()),
-        LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+        PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
     if (visualizer == nullptr ||
-        lattice_ui_widget_set_render_callback_v1(
+        plainroot_ui_widget_set_render_callback_v1(
             visualizer, visualizer_test::LuaBarsView::render_callback,
-            &lua_view_) != LATTICE_UI_RESULT_OK) {
+            &lua_view_) != PLAINROOT_UI_RESULT_OK) {
       *error = "unable to initialize bundled Lua visualizer view";
       return false;
     }
@@ -288,20 +288,20 @@ class VisualizerTestApp final {
       *error = "unable to create the visualizer test widgets";
       return false;
     }
-    if (lattice_ui_context_set_root_v1(context_, root) != LATTICE_UI_RESULT_OK) {
+    if (plainroot_ui_context_set_root_v1(context_, root) != PLAINROOT_UI_RESULT_OK) {
       *error = "unable to set the visualizer test UI root";
       return false;
     }
     return true;
   }
 
-  static void source_changed(void* user_data, lattice_ui_widget* dropdown) {
+  static void source_changed(void* user_data, plainroot_ui_widget* dropdown) {
     auto* self = static_cast<VisualizerTestApp*>(user_data);
     int32_t selected = 0;
     uint32_t has_value = 0;
     if (self == nullptr || self->monitor_ == nullptr ||
-        lattice_ui_dropdown_get_value_v1(dropdown, &selected, &has_value) !=
-            LATTICE_UI_RESULT_OK || has_value == 0 || selected < 0 ||
+        plainroot_ui_dropdown_get_value_v1(dropdown, &selected, &has_value) !=
+            PLAINROOT_UI_RESULT_OK || has_value == 0 || selected < 0 ||
         static_cast<std::size_t>(selected) >= self->monitor_->sources().size())
       return;
     if (!self->monitor_->select_source(static_cast<std::size_t>(selected))) {
@@ -317,17 +317,17 @@ class VisualizerTestApp final {
     const auto label_field = string_field(
         "label", self->monitor_->sources()[
             static_cast<std::size_t>(selected)].label.c_str());
-    const lattice_log_field_v1 fields[] = {index_field, label_field};
+    const plainroot_log_field_v1 fields[] = {index_field, label_field};
     log_debug("audio-source", "selected source", fields);
   }
 
-  static void view_changed(void* user_data, lattice_ui_widget* dropdown) {
+  static void view_changed(void* user_data, plainroot_ui_widget* dropdown) {
     auto* self = static_cast<VisualizerTestApp*>(user_data);
     int32_t selected = 0;
     uint32_t has_value = 0;
     if (self == nullptr ||
-        lattice_ui_dropdown_get_value_v1(dropdown, &selected, &has_value) !=
-            LATTICE_UI_RESULT_OK || has_value == 0 ||
+        plainroot_ui_dropdown_get_value_v1(dropdown, &selected, &has_value) !=
+            PLAINROOT_UI_RESULT_OK || has_value == 0 ||
         (selected < 0 || selected > 3))
       return;
     const char* path = selected == 0 ? AUDIO_VISUALIZER_BARS_LUA_PATH
@@ -336,7 +336,7 @@ class VisualizerTestApp final {
                         : AUDIO_VISUALIZER_SPECTRUM_WAVES_LUA_PATH;
     const auto value_field = uint64_field("value", selected);
     const auto path_field = string_field("path", path);
-    const lattice_log_field_v1 fields[] = {value_field, path_field};
+    const plainroot_log_field_v1 fields[] = {value_field, path_field};
     log_debug("visualizer-view", "view dropdown changed", fields);
     std::string error;
     if (!self->lua_view_.select_view(path, &error)) {
@@ -368,9 +368,9 @@ class VisualizerTestApp final {
     if (self == nullptr || self->application_ == nullptr) return;
     auto* task = new (std::nothrow) LevelsTask{self, bars, waveform};
     if (task == nullptr) return;
-    if (lattice_toolkit_application_post_v1(
+    if (plainroot_toolkit_application_post_v1(
             self->application_, update_levels, task, destroy_levels) !=
-        LATTICE_TOOLKIT_RESULT_OK)
+        PLAINROOT_TOOLKIT_RESULT_OK)
       delete task;
   }
 
@@ -378,7 +378,7 @@ class VisualizerTestApp final {
     const auto* task = static_cast<const LevelsTask*>(data);
     task->owner->lua_view_.set_audio_data(task->bars, task->waveform);
     if (task->owner->window_ != nullptr)
-      (void)lattice_toolkit_window_request_redraw(task->owner->window_);
+      (void)plainroot_toolkit_window_request_redraw(task->owner->window_);
     if (task->owner->debug_) {
       const auto now = std::chrono::steady_clock::now();
       if (now - task->owner->last_audio_debug_ >= std::chrono::seconds(1)) {
@@ -390,7 +390,7 @@ class VisualizerTestApp final {
         const auto bar_max_field = double_field("bar_max", *bar_max);
         const auto wave_min_field = double_field("waveform_min", *wave_min);
         const auto wave_max_field = double_field("waveform_max", *wave_max);
-        const lattice_log_field_v1 fields[] = {
+        const plainroot_log_field_v1 fields[] = {
             bar_min_field, bar_max_field, wave_min_field, wave_max_field};
         log_debug("audio", "audio snapshot updated", fields);
         task->owner->last_audio_debug_ = now;
@@ -404,13 +404,13 @@ class VisualizerTestApp final {
 
   std::vector<uint8_t> font_data_;
   visualizer_test::LuaBarsView lua_view_;
-  lattice_ui_context* context_ = nullptr;
-  lattice_ui_widget* source_dropdown_ = nullptr;
-  lattice_ui_widget* view_dropdown_ = nullptr;
-  lattice_ui_widget* view_status_ = nullptr;
-  lattice_ui_widget* status_ = nullptr;
-  lattice_toolkit_application* application_ = nullptr;
-  lattice_toolkit_window* window_ = nullptr;
+  plainroot_ui_context* context_ = nullptr;
+  plainroot_ui_widget* source_dropdown_ = nullptr;
+  plainroot_ui_widget* view_dropdown_ = nullptr;
+  plainroot_ui_widget* view_status_ = nullptr;
+  plainroot_ui_widget* status_ = nullptr;
+  plainroot_toolkit_application* application_ = nullptr;
+  plainroot_toolkit_window* window_ = nullptr;
   std::unique_ptr<visualizer_test::AudioSourceMonitor> monitor_;
   bool debug_ = false;
   std::chrono::steady_clock::time_point last_audio_debug_{};
@@ -452,40 +452,40 @@ int main(int argc, char** argv) {
 
   std::string logging_error;
   const auto minimum_level =
-      debug ? LATTICE_LOG_LEVEL_DEBUG : LATTICE_LOG_LEVEL_INFO;
-  if (lattice::core::logging::configure(
-          {"lattice-audio-visualizer-test", minimum_level},
-          &logging_error) != LATTICE_LOG_RESULT_OK) {
+      debug ? PLAINROOT_LOG_LEVEL_DEBUG : PLAINROOT_LOG_LEVEL_INFO;
+  if (plainroot::core::logging::configure(
+          {"plainroot-audio-visualizer-test", minimum_level},
+          &logging_error) != PLAINROOT_LOG_RESULT_OK) {
     std::fprintf(stderr,
-                 "lattice-audio-visualizer-test: unable to configure logging: %s\n",
+                 "plainroot-audio-visualizer-test: unable to configure logging: %s\n",
                  logging_error.c_str());
     return 1;
   }
   LoggingLifetime logging_lifetime;
-  log(LATTICE_LOG_LEVEL_INFO, "startup", "starting audio visualizer test");
+  log(PLAINROOT_LOG_LEVEL_INFO, "startup", "starting audio visualizer test");
   if (debug) log_debug("startup", "debug logging enabled");
 
   VisualizerTestApp ui;
   std::string error;
   if (!ui.initialize(font_path, debug, &error)) {
-    log(LATTICE_LOG_LEVEL_ERROR, "startup", error);
+    log(PLAINROOT_LOG_LEVEL_ERROR, "startup", error);
     return 1;
   }
 
   std::array<char, 512> message{};
-  lattice_toolkit_application_options_v1 application_options{};
+  plainroot_toolkit_application_options_v1 application_options{};
   application_options.struct_size = sizeof(application_options);
-  auto* application = lattice_toolkit_application_create_v1(
+  auto* application = plainroot_toolkit_application_create_v1(
       &application_options, message.data(), message.size());
   if (application == nullptr) {
-    log(LATTICE_LOG_LEVEL_ERROR, "application", message.data());
+    log(PLAINROOT_LOG_LEVEL_ERROR, "application", message.data());
     return 1;
   }
 
-  lattice_toolkit_window_options_v1 window_options{};
+  plainroot_toolkit_window_options_v1 window_options{};
   window_options.struct_size = sizeof(window_options);
-  window_options.title = "Lattice Audio Visualizer Test";
-  window_options.app_id = "org.lattice.AudioVisualizerTest";
+  window_options.title = "PlainrootDE Audio Visualizer Test";
+  window_options.app_id = "org.plainroot.AudioVisualizerTest";
   window_options.initial_width = 800;
   window_options.initial_height = 480;
   window_options.minimum_width = 480;
@@ -496,27 +496,27 @@ int main(int argc, char** argv) {
   window_options.clear_color[2] = 0.085F;
   window_options.clear_color[3] = 1.0F;
 
-  lattice_toolkit_window* window = nullptr;
-  if (lattice_toolkit_window_create_v1(
+  plainroot_toolkit_window* window = nullptr;
+  if (plainroot_toolkit_window_create_v1(
           application, &window_options, nullptr, nullptr, &window,
-          message.data(), message.size()) != LATTICE_TOOLKIT_RESULT_OK) {
-    log(LATTICE_LOG_LEVEL_ERROR, "window", message.data());
-    lattice_toolkit_application_destroy(application);
+          message.data(), message.size()) != PLAINROOT_TOOLKIT_RESULT_OK) {
+    log(PLAINROOT_LOG_LEVEL_ERROR, "window", message.data());
+    plainroot_toolkit_application_destroy(application);
     return 1;
   }
 
   ui.set_window(window);
   if (!ui.start_audio(application, &error)) {
-    log(LATTICE_LOG_LEVEL_ERROR, "audio-source", error);
+    log(PLAINROOT_LOG_LEVEL_ERROR, "audio-source", error);
   }
-  const auto result = lattice_toolkit_application_run_v1(
+  const auto result = plainroot_toolkit_application_run_v1(
       application, message.data(), message.size());
   ui.stop_audio();
-  if (result != LATTICE_TOOLKIT_RESULT_OK)
-    log(LATTICE_LOG_LEVEL_ERROR, "application", message.data());
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK)
+    log(PLAINROOT_LOG_LEVEL_ERROR, "application", message.data());
   else
-    log(LATTICE_LOG_LEVEL_INFO, "application", "application stopped");
-  lattice_toolkit_window_destroy(window);
-  lattice_toolkit_application_destroy(application);
-  return result == LATTICE_TOOLKIT_RESULT_OK ? 0 : 1;
+    log(PLAINROOT_LOG_LEVEL_INFO, "application", "application stopped");
+  plainroot_toolkit_window_destroy(window);
+  plainroot_toolkit_application_destroy(application);
+  return result == PLAINROOT_TOOLKIT_RESULT_OK ? 0 : 1;
 }

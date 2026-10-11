@@ -1,7 +1,7 @@
 #pragma once
 
-#include <lattice/canvas_lua/canvas.h>
-#include <lattice/ui/widgets.h>
+#include <plainroot/canvas_lua/canvas.h>
+#include <plainroot/ui/widgets.h>
 
 #include <array>
 #include <cstddef>
@@ -29,16 +29,16 @@ class LuaBarsView final {
       const std::array<double, kWaveformSampleCount>& waveform) noexcept;
   void set_bars(const std::array<double, kBarCount>& bars) noexcept;
   static int render_callback(void* user_data,
-                             const lattice_ui_rect_v1* bounds,
-                             const lattice_ui_theme_v1* theme,
-                             lattice_render_command_list_v2* commands);
+                             const plainroot_ui_rect_v1* bounds,
+                             const plainroot_ui_theme_v1* theme,
+                             plainroot_render_command_list_v2* commands);
 
  private:
-  int render(const lattice_ui_rect_v1* bounds,
-             const lattice_ui_theme_v1* theme,
-             lattice_render_command_list_v2* commands);
+  int render(const plainroot_ui_rect_v1* bounds,
+             const plainroot_ui_theme_v1* theme,
+             plainroot_render_command_list_v2* commands);
 
-  lattice_canvas_lua_view* view_ = nullptr;
+  plainroot_canvas_lua_view* view_ = nullptr;
   std::array<double, kBarCount> bars_{};
   uint32_t requested_bar_count_ = 0;
   std::array<double, kWaveformSampleCount> waveform_{};
