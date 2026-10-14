@@ -6,6 +6,7 @@
 #include <plainroot/ui/widgets.h>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/core/log.hpp>
+#include <plainroot/i18n/i18n.h>
 
 #include <algorithm>
 #include <array>
@@ -115,8 +116,12 @@ class VisualizerTestApp final {
     options.base.base.base.struct_size = sizeof(options.base.base.base);
     options.base.base.base.font_data = font_data_.data();
     options.base.base.base.font_data_size = font_data_.size();
-    options.base.base.base.text_direction = PLAINROOT_UI_TEXT_LTR;
-    options.base.base.base.language = "en-US";
+    options.base.base.base.text_direction =
+        plainroot_i18n_get_layout_direction_v1() ==
+                PLAINROOT_I18N_LAYOUT_DIRECTION_RTL
+            ? PLAINROOT_UI_TEXT_RTL
+            : PLAINROOT_UI_TEXT_LTR;
+    options.base.base.base.language = plainroot_i18n_language_tag_v1();
     options.theme = &theme;
     context_ = plainroot_ui_context_create_v4(&options);
     if (context_ == nullptr) {
@@ -465,6 +470,17 @@ int main(int argc, char** argv) {
   log(PLAINROOT_LOG_LEVEL_INFO, "startup", "starting audio visualizer test");
   if (debug) log_debug("startup", "debug logging enabled");
 
+  plainroot_i18n_options_v1 i18n_options{};
+  i18n_options.struct_size = sizeof(i18n_options);
+  i18n_options.fallback_language_tag = "en-US";
+  std::array<char, 512> message{};
+  if (plainroot_i18n_initialize_v1(&i18n_options, message.data(),
+                                   message.size()) !=
+      PLAINROOT_I18N_RESULT_OK) {
+    log(PLAINROOT_LOG_LEVEL_ERROR, "locale", message.data());
+    return 1;
+  }
+
   VisualizerTestApp ui;
   std::string error;
   if (!ui.initialize(font_path, debug, &error)) {
@@ -472,7 +488,6 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  std::array<char, 512> message{};
   plainroot_toolkit_application_options_v1 application_options{};
   application_options.struct_size = sizeof(application_options);
   auto* application = plainroot_toolkit_application_create_v1(
