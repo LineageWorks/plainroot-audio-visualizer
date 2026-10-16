@@ -1,0 +1,35 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+
+msgid "Connecting to audio source"
+msgstr "Audioquelle wird verbunden"
+
+msgid "Audio source disconnected"
+msgstr "Audioquelle getrennt"
+
+msgid "Waiting for audio stream"
+msgstr "Warten auf Audiostream"
+
+msgid "Audio snapshot is stale"
+msgstr "Audio-Snapshot ist veraltet"
+
+msgid "Audio stream underrun detected"
+msgstr "Audiopuffer-Unterlauf erkannt"
+
+msgid "No audio signal"
+msgstr "Kein Audiosignal"
+
+msgid "Audio stream is live"
+msgstr "Audiostream ist aktiv"
+
+msgid "No PipeWire audio sources are available"
+msgstr "Keine PipeWire-Audioquellen verfügbar"
+
+msgid "Unable to queue audio source selection"
+msgstr "Audioquellenauswahl kann nicht vorgemerkt werden"
+
+msgid "PlainrootDE Audio Visualizer Test"
+msgstr "PlainrootDE-Audiovisualisierer-Test"

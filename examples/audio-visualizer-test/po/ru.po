@@ -1,0 +1,35 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ru\n"
+
+msgid "Connecting to audio source"
+msgstr "Подключение к источнику звука"
+
+msgid "Audio source disconnected"
+msgstr "Источник звука отключён"
+
+msgid "Waiting for audio stream"
+msgstr "Ожидание аудиопотока"
+
+msgid "Audio snapshot is stale"
+msgstr "Снимок аудиоданных устарел"
+
+msgid "Audio stream underrun detected"
+msgstr "Обнаружено опустошение аудиобуфера"
+
+msgid "No audio signal"
+msgstr "Нет аудиосигнала"
+
+msgid "Audio stream is live"
+msgstr "Аудиопоток активен"
+
+msgid "No PipeWire audio sources are available"
+msgstr "Нет доступных аудиоисточников PipeWire"
+
+msgid "Unable to queue audio source selection"
+msgstr "Не удалось поставить выбор источника звука в очередь"
+
+msgid "PlainrootDE Audio Visualizer Test"
+msgstr "Тест аудиовизуализатора PlainrootDE"

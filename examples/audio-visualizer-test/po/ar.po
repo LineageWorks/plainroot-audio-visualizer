@@ -1,0 +1,35 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ar\n"
+
+msgid "Connecting to audio source"
+msgstr "جارٍ الاتصال بمصدر الصوت"
+
+msgid "Audio source disconnected"
+msgstr "انقطع الاتصال بمصدر الصوت"
+
+msgid "Waiting for audio stream"
+msgstr "بانتظار تدفق الصوت"
+
+msgid "Audio snapshot is stale"
+msgstr "لقطة الصوت قديمة"
+
+msgid "Audio stream underrun detected"
+msgstr "تم اكتشاف نقص في مخزن تدفق الصوت"
+
+msgid "No audio signal"
+msgstr "لا توجد إشارة صوتية"
+
+msgid "Audio stream is live"
+msgstr "تدفق الصوت نشط"
+
+msgid "No PipeWire audio sources are available"
+msgstr "لا تتوفر مصادر صوت PipeWire"
+
+msgid "Unable to queue audio source selection"
+msgstr "تعذرت جدولة اختيار مصدر الصوت"
+
+msgid "PlainrootDE Audio Visualizer Test"
+msgstr "اختبار عارض الصوت في PlainrootDE"

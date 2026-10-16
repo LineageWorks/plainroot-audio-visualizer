@@ -1,6 +1,7 @@
 #include "audio_source_monitor.hpp"
 #include "audio_spectrum_processor.hpp"
 #include "lua_bars_view.hpp"
+#include "i18n.hpp"
 
 #include <plainroot/ui/ui.h>
 #include <plainroot/ui/widgets.h>
@@ -163,7 +164,7 @@ class VisualizerTestApp final {
       log_debug("audio-source", "available source", fields);
     }
     if (sources.empty()) {
-      set_text(status_, "No PipeWire audio sources are available");
+      set_text(status_, _("No PipeWire audio sources are available"));
       auto* option = plainroot_ui_list_box_option_create_v1(
           context_, "No sources available", 21, 0, 0.0F);
       return option != nullptr && add_child(source_dropdown_, option);
@@ -188,7 +189,8 @@ class VisualizerTestApp final {
       *error = "unable to select the first audio source";
       return false;
     }
-    set_text(status_, "Connecting to " + sources.front().label);
+    set_text(status_, std::string(_("Connecting to audio source")) + " — " +
+                          sources.front().label);
     return true;
   }
 
@@ -206,6 +208,7 @@ class VisualizerTestApp final {
     std::array<double, visualizer_test::AudioSourceMonitor::kBarCount> bars;
     std::array<double,
         visualizer_test::AudioSourceMonitor::kWaveformSampleCount> waveform;
+    visualizer_test::AudioHealth health;
   };
 
   bool build_view(std::string* error) {
@@ -313,11 +316,11 @@ class VisualizerTestApp final {
       const auto index_field = uint64_field("index", selected);
       log_debug("audio-source", "source selection queue failed",
                 std::span(&index_field, 1));
-      set_text(self->status_, "Unable to queue audio source selection");
+      set_text(self->status_, _("Unable to queue audio source selection"));
       return;
     }
-    set_text(self->status_, "Connecting to " + self->monitor_->sources()[
-        static_cast<std::size_t>(selected)].label);
+    set_text(self->status_, std::string(_("Connecting to audio source")) + " — " +
+        self->monitor_->sources()[static_cast<std::size_t>(selected)].label);
     const auto index_field = uint64_field("index", selected);
     const auto label_field = string_field(
         "label", self->monitor_->sources()[
@@ -368,10 +371,11 @@ class VisualizerTestApp final {
       void* user_data,
       const std::array<double, visualizer_test::AudioSourceMonitor::kBarCount>& bars,
       const std::array<double,
-          visualizer_test::AudioSourceMonitor::kWaveformSampleCount>& waveform) {
+          visualizer_test::AudioSourceMonitor::kWaveformSampleCount>& waveform,
+      visualizer_test::AudioHealth health) {
     auto* self = static_cast<VisualizerTestApp*>(user_data);
     if (self == nullptr || self->application_ == nullptr) return;
-    auto* task = new (std::nothrow) LevelsTask{self, bars, waveform};
+    auto* task = new (std::nothrow) LevelsTask{self, bars, waveform, health};
     if (task == nullptr) return;
     if (plainroot_toolkit_application_post_v1(
             self->application_, update_levels, task, destroy_levels) !=
@@ -382,6 +386,30 @@ class VisualizerTestApp final {
   static void update_levels(void* data) {
     const auto* task = static_cast<const LevelsTask*>(data);
     task->owner->lua_view_.set_audio_data(task->bars, task->waveform);
+    const char* status = "Audio stream is live";
+    switch (task->health) {
+      case visualizer_test::AudioHealth::connecting:
+        status = "Connecting to audio source";
+        break;
+      case visualizer_test::AudioHealth::disconnected:
+        status = "Audio source disconnected";
+        break;
+      case visualizer_test::AudioHealth::waiting_for_stream:
+        status = "Waiting for audio stream";
+        break;
+      case visualizer_test::AudioHealth::stale:
+        status = "Audio snapshot is stale";
+        break;
+      case visualizer_test::AudioHealth::underrun:
+        status = "Audio stream underrun detected";
+        break;
+      case visualizer_test::AudioHealth::silent:
+        status = "No audio signal";
+        break;
+      case visualizer_test::AudioHealth::live:
+        break;
+    }
+    set_text(task->owner->status_, _(status));
     if (task->owner->window_ != nullptr)
       (void)plainroot_toolkit_window_request_redraw(task->owner->window_);
     if (task->owner->debug_) {
@@ -480,6 +508,12 @@ int main(int argc, char** argv) {
     log(PLAINROOT_LOG_LEVEL_ERROR, "locale", message.data());
     return 1;
   }
+  if (plainroot_i18n_bind_domain_v1("plainroot-audio-visualizer-test", nullptr,
+                                    message.data(), message.size()) !=
+      PLAINROOT_I18N_RESULT_OK) {
+    log(PLAINROOT_LOG_LEVEL_ERROR, "locale", message.data());
+    return 1;
+  }
 
   VisualizerTestApp ui;
   std::string error;
@@ -499,7 +533,7 @@ int main(int argc, char** argv) {
 
   plainroot_toolkit_window_options_v1 window_options{};
   window_options.struct_size = sizeof(window_options);
-  window_options.title = "PlainrootDE Audio Visualizer Test";
+  window_options.title = _("PlainrootDE Audio Visualizer Test");
   window_options.app_id = "org.plainroot.AudioVisualizerTest";
   window_options.initial_width = 800;
   window_options.initial_height = 480;

@@ -40,6 +40,7 @@ struct AudioSourceMonitor::Impl {
   AudioSpectrumProcessor spectrum_processor;
   std::mutex capture_mutex;
   std::atomic<std::uint64_t> source_generation{0};
+  std::atomic<AudioHealth> health{AudioHealth::connecting};
   std::jthread meter_thread;
   std::jthread source_thread;
   std::mutex source_request_mutex;
@@ -53,6 +54,7 @@ struct AudioSourceMonitor::Impl {
 
   bool connect_source_locked(std::size_t index) {
     if (index >= sources.size()) return false;
+    health.store(AudioHealth::connecting, std::memory_order_release);
     std::lock_guard lock(capture_mutex);
     source_generation.fetch_add(1, std::memory_order_release);
     spectrum_processor.reset();
@@ -64,8 +66,10 @@ struct AudioSourceMonitor::Impl {
     const auto& source = sources[index];
     plainroot_audio_options_v1 options{};
     if (plainroot_audio_options_default_v1(&options) !=
-        PLAINROOT_AUDIO_RESULT_OK)
+        PLAINROOT_AUDIO_RESULT_OK) {
+      health.store(AudioHealth::disconnected, std::memory_order_release);
       return false;
+    }
     options.source_kind = source.sink_monitor
         ? PLAINROOT_AUDIO_SOURCE_OUTPUT_MONITOR_NODE
         : PLAINROOT_AUDIO_SOURCE_INPUT_NODE;
@@ -77,6 +81,7 @@ struct AudioSourceMonitor::Impl {
         PLAINROOT_AUDIO_RESULT_OK) {
       std::fprintf(stderr, "audio visualizer: unable to create capture: %s\n",
                    error.data());
+      health.store(AudioHealth::disconnected, std::memory_order_release);
       return false;
     }
     if (plainroot_audio_capture_start_v1(capture, error.data(), error.size()) !=
@@ -85,6 +90,7 @@ struct AudioSourceMonitor::Impl {
                    error.data());
       plainroot_audio_capture_destroy_v1(capture);
       capture = nullptr;
+      health.store(AudioHealth::disconnected, std::memory_order_release);
       return false;
     }
     return true;
@@ -242,13 +248,17 @@ struct AudioSourceMonitor::Impl {
       std::uint64_t observed_generation = 0;
       std::array<float, PLAINROOT_AUDIO_WAVEFORM_FRAMES> waveform{};
       std::array<double, PLAINROOT_AUDIO_MAX_SPECTRUM_BINS * 2u> spectrum{};
+      AudioHealth previous_health = AudioHealth::connecting;
+      auto last_snapshot = std::chrono::steady_clock::time_point{};
       while (!token.stop_requested()) {
         const auto generation = source_generation.load(std::memory_order_acquire);
         if (generation != observed_generation) {
           audio_sequence = 0;
           observed_generation = generation;
           previous_audio_update = {};
+          last_snapshot = {};
         }
+        AudioHealth current_health = health.load(std::memory_order_acquire);
         {
           std::lock_guard capture_lock(capture_mutex);
           if (capture != nullptr) {
@@ -256,21 +266,39 @@ struct AudioSourceMonitor::Impl {
             snapshot.struct_size = sizeof(snapshot);
             if (plainroot_audio_capture_read_v1(
                     capture, nullptr, 0, waveform.data(), waveform.size(), spectrum.data(),
-                    spectrum.size(), &snapshot) == PLAINROOT_AUDIO_RESULT_OK &&
-                snapshot.sequence != 0 && snapshot.sequence != audio_sequence) {
-              const auto audio_update_time = std::chrono::steady_clock::now();
-              const double delta_seconds =
-                  previous_audio_update == std::chrono::steady_clock::time_point{}
-                      ? 0.0
-                      : std::chrono::duration<double>(audio_update_time -
-                                                      previous_audio_update)
-                            .count();
-              spectrum_processor.process_snapshot(
-                  spectrum.data(), snapshot.spectrum_bins,
-                  static_cast<int>(snapshot.spectrum_channels), waveform.data(),
-                  snapshot.waveform_frames, delta_seconds);
-              previous_audio_update = audio_update_time;
-              audio_sequence = snapshot.sequence;
+                    spectrum.size(), &snapshot) == PLAINROOT_AUDIO_RESULT_OK) {
+              const auto snapshot_time = std::chrono::steady_clock::now();
+              if (snapshot.sequence != 0 && snapshot.sequence != audio_sequence) {
+                last_snapshot = snapshot_time;
+              }
+              if (snapshot.is_streaming == 0) {
+                current_health = AudioHealth::waiting_for_stream;
+              } else if (last_snapshot == std::chrono::steady_clock::time_point{} ||
+                         snapshot_time - last_snapshot > std::chrono::seconds(1)) {
+                current_health = AudioHealth::stale;
+              } else if (snapshot.has_underrun != 0) {
+                current_health = AudioHealth::underrun;
+              } else if (snapshot.is_silent != 0) {
+                current_health = AudioHealth::silent;
+              } else {
+                current_health = AudioHealth::live;
+              }
+              health.store(current_health, std::memory_order_release);
+              if (snapshot.sequence != 0 && snapshot.sequence != audio_sequence) {
+                const auto audio_update_time = snapshot_time;
+                const double delta_seconds =
+                    previous_audio_update == std::chrono::steady_clock::time_point{}
+                        ? 0.0
+                        : std::chrono::duration<double>(audio_update_time -
+                                                        previous_audio_update)
+                              .count();
+                spectrum_processor.process_snapshot(
+                    spectrum.data(), snapshot.spectrum_bins,
+                    static_cast<int>(snapshot.spectrum_channels), waveform.data(),
+                    snapshot.waveform_frames, delta_seconds);
+                previous_audio_update = audio_update_time;
+                audio_sequence = snapshot.sequence;
+              }
             }
           }
         }
@@ -284,12 +312,14 @@ struct AudioSourceMonitor::Impl {
           changed = changed || std::abs(current_waveform[index] -
                                         previous_waveform[index]) > 0.01;
         const auto now = std::chrono::steady_clock::now();
-        if (callback != nullptr && (changed ||
+        current_health = health.load(std::memory_order_acquire);
+        if (callback != nullptr && (changed || current_health != previous_health ||
             now - previous_publish >= std::chrono::milliseconds(500))) {
-          callback(callback_data, current, current_waveform);
+          callback(callback_data, current, current_waveform, current_health);
           previous = current;
           previous_waveform = current_waveform;
           previous_publish = now;
+          previous_health = current_health;
         }
         wake.wait_for(lock, token, std::chrono::milliseconds(50),
                       [] { return false; });

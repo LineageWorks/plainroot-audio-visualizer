@@ -17,13 +17,23 @@ struct AudioSource {
   bool sink_monitor = false;
 };
 
+enum class AudioHealth : uint8_t {
+  connecting,
+  disconnected,
+  waiting_for_stream,
+  stale,
+  underrun,
+  silent,
+  live,
+};
+
 class AudioSourceMonitor final {
  public:
   static constexpr std::size_t kBarCount = 1024;
   static constexpr std::size_t kWaveformSampleCount = 2048;
   using BarsChangedFn = void (*)(
       void*, const std::array<double, kBarCount>&,
-      const std::array<double, kWaveformSampleCount>&);
+      const std::array<double, kWaveformSampleCount>&, AudioHealth);
 
   AudioSourceMonitor();
   ~AudioSourceMonitor();

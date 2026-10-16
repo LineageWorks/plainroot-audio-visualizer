@@ -1,0 +1,35 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: he\n"
+
+msgid "Connecting to audio source"
+msgstr "מתחבר למקור שמע"
+
+msgid "Audio source disconnected"
+msgstr "מקור השמע מנותק"
+
+msgid "Waiting for audio stream"
+msgstr "ממתין לזרם שמע"
+
+msgid "Audio snapshot is stale"
+msgstr "תמונת מצב השמע אינה עדכנית"
+
+msgid "Audio stream underrun detected"
+msgstr "זוהה חוסר בנתוני זרם השמע"
+
+msgid "No audio signal"
+msgstr "אין אות שמע"
+
+msgid "Audio stream is live"
+msgstr "זרם השמע פעיל"
+
+msgid "No PipeWire audio sources are available"
+msgstr "אין מקורות שמע זמינים של PipeWire"
+
+msgid "Unable to queue audio source selection"
+msgstr "לא ניתן לתזמן בחירת מקור שמע"
+
+msgid "PlainrootDE Audio Visualizer Test"
+msgstr "בדיקת מציג השמע של PlainrootDE"
