@@ -19,6 +19,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <mutex>
 #include <new>
 #include <string>
 #include <string_view>
@@ -223,14 +224,6 @@ class VisualizerTestApp final {
     return true;
   }
 
-  struct LevelsTask {
-    VisualizerTestApp* owner;
-    std::array<double, visualizer_test::AudioSourceMonitor::kBarCount> bars;
-    std::array<double,
-        visualizer_test::AudioSourceMonitor::kWaveformSampleCount> waveform;
-    visualizer_test::AudioHealth health;
-  };
-
   bool build_view(std::string* error) {
     auto* root = plainroot_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
     auto* padding = plainroot_ui_padding_create_v1(
@@ -395,19 +388,38 @@ class VisualizerTestApp final {
       visualizer_test::AudioHealth health) {
     auto* self = static_cast<VisualizerTestApp*>(user_data);
     if (self == nullptr || self->application_ == nullptr) return;
-    auto* task = new (std::nothrow) LevelsTask{self, bars, waveform, health};
-    if (task == nullptr) return;
+    {
+      std::lock_guard lock(self->pending_audio_mutex_);
+      self->pending_bars_ = bars;
+      self->pending_waveform_ = waveform;
+      self->pending_health_ = health;
+      if (self->audio_task_pending_) return;
+      self->audio_task_pending_ = true;
+    }
     if (plainroot_toolkit_application_post_v1(
-            self->application_, update_levels, task, destroy_levels) !=
-        PLAINROOT_TOOLKIT_RESULT_OK)
-      delete task;
+            self->application_, update_levels, self, nullptr) !=
+        PLAINROOT_TOOLKIT_RESULT_OK) {
+      std::lock_guard lock(self->pending_audio_mutex_);
+      self->audio_task_pending_ = false;
+    }
   }
 
   static void update_levels(void* data) {
-    const auto* task = static_cast<const LevelsTask*>(data);
-    task->owner->lua_view_.set_audio_data(task->bars, task->waveform);
+    auto* owner = static_cast<VisualizerTestApp*>(data);
+    std::array<double, visualizer_test::AudioSourceMonitor::kBarCount> bars;
+    std::array<double,
+        visualizer_test::AudioSourceMonitor::kWaveformSampleCount> waveform;
+    visualizer_test::AudioHealth health;
+    {
+      std::lock_guard lock(owner->pending_audio_mutex_);
+      bars = owner->pending_bars_;
+      waveform = owner->pending_waveform_;
+      health = owner->pending_health_;
+      owner->audio_task_pending_ = false;
+    }
+    owner->lua_view_.set_audio_data(bars, waveform);
     const char* status = "Audio stream is live";
-    switch (task->health) {
+    switch (health) {
       case visualizer_test::AudioHealth::connecting:
         status = "Connecting to audio source";
         break;
@@ -429,16 +441,16 @@ class VisualizerTestApp final {
       case visualizer_test::AudioHealth::live:
         break;
     }
-    set_text(task->owner->status_, _(status));
-    if (task->owner->window_ != nullptr)
-      (void)plainroot_toolkit_window_request_redraw(task->owner->window_);
-    if (task->owner->debug_) {
+    set_text(owner->status_, _(status));
+    if (owner->window_ != nullptr)
+      (void)plainroot_toolkit_window_request_redraw(owner->window_);
+    if (owner->debug_) {
       const auto now = std::chrono::steady_clock::now();
-      if (now - task->owner->last_audio_debug_ >= std::chrono::seconds(1)) {
+      if (now - owner->last_audio_debug_ >= std::chrono::seconds(1)) {
         const auto [bar_min, bar_max] = std::minmax_element(
-            task->bars.begin(), task->bars.end());
+            bars.begin(), bars.end());
         const auto [wave_min, wave_max] = std::minmax_element(
-            task->waveform.begin(), task->waveform.end());
+            waveform.begin(), waveform.end());
         const auto bar_min_field = double_field("bar_min", *bar_min);
         const auto bar_max_field = double_field("bar_max", *bar_max);
         const auto wave_min_field = double_field("waveform_min", *wave_min);
@@ -446,13 +458,9 @@ class VisualizerTestApp final {
         const plainroot_log_field_v1 fields[] = {
             bar_min_field, bar_max_field, wave_min_field, wave_max_field};
         log_debug("audio", "audio snapshot updated", fields);
-        task->owner->last_audio_debug_ = now;
+        owner->last_audio_debug_ = now;
       }
     }
-  }
-
-  static void destroy_levels(void* data) {
-    delete static_cast<LevelsTask*>(data);
   }
 
   std::vector<uint8_t> font_data_;
@@ -466,6 +474,15 @@ class VisualizerTestApp final {
   plainroot_toolkit_window* window_ = nullptr;
   std::unique_ptr<visualizer_test::AudioSourceMonitor> monitor_;
   bool debug_ = false;
+  std::mutex pending_audio_mutex_;
+  std::array<double, visualizer_test::AudioSourceMonitor::kBarCount>
+      pending_bars_{};
+  std::array<double,
+      visualizer_test::AudioSourceMonitor::kWaveformSampleCount>
+      pending_waveform_{};
+  visualizer_test::AudioHealth pending_health_ =
+      visualizer_test::AudioHealth::connecting;
+  bool audio_task_pending_ = false;
   std::chrono::steady_clock::time_point last_audio_debug_{};
 };
 

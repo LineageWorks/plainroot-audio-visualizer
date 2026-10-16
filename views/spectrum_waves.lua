@@ -67,19 +67,14 @@ return {
         return progress * width, baseline - amplitude * height * 0.76
       end
 
-      for index = 1, point_count - 1 do
-        local x0, y0 = point(index - 1)
-        local x1, y1 = point(index)
-        local x2, y2 = point(index + 1)
-        local x3, y3 = point(index + 2)
-        local tension = 1 / 6
-        local progress = (index - 1) / math.max(1, point_count - 2)
+      local path = {}
+      for index = 1, point_count do
+        local x, y = point(index)
+        local progress = (index - 1) / math.max(1, point_count - 1)
         local color = gradient_color(progress)
-        canvas.curve(x1, y1,
-            x1 + (x2 - x0) * tension, y1 + (y2 - y0) * tension,
-            x2 - (x3 - x1) * tension, y2 - (y3 - y1) * tension,
-            x2, y2, color, thickness)
+        path[index] = {x, y, color[1], color[2], color[3], color[4]}
       end
+      canvas.polyline(path, thickness)
     end
   end,
 }
