@@ -50,7 +50,8 @@ void AudioSpectrumProcessor::process_snapshot(const double* spectrum,
                                               int spectrum_channels,
                                               const float* waveform,
                                               std::size_t waveform_frames,
-                                              double delta_seconds) {
+                                              double delta_seconds,
+                                              bool append_waveform) {
   if (visualizer_ == nullptr || spectrum == nullptr || spectrum_bins == 0 ||
       spectrum_channels <= 0 || waveform == nullptr || waveform_frames == 0)
     return;
@@ -75,11 +76,14 @@ void AudioSpectrumProcessor::process_snapshot(const double* spectrum,
     const double value = std::clamp(static_cast<double>(waveform[frame]),
                                     -1.0, 1.0);
     energy += value * value;
-    waveform_[waveform_write_index].store(value, std::memory_order_relaxed);
-    waveform_write_index = (waveform_write_index + 1) % waveform_.size();
+    if (append_waveform) {
+      waveform_[waveform_write_index].store(value, std::memory_order_relaxed);
+      waveform_write_index = (waveform_write_index + 1) % waveform_.size();
+    }
   }
-  waveform_write_index_.store(waveform_write_index,
-                              std::memory_order_release);
+  if (append_waveform)
+    waveform_write_index_.store(waveform_write_index,
+                                std::memory_order_release);
   plainroot_audio_visualizer_frame_v1 audio_frame{
       sizeof(plainroot_audio_visualizer_frame_v1), spectrum,
       static_cast<uint32_t>(spectrum_bins *

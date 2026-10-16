@@ -248,7 +248,7 @@ struct AudioSourceMonitor::Impl {
           previous_waveform{};
       previous.fill(-1.0);
       auto previous_publish = std::chrono::steady_clock::now();
-      auto previous_audio_update = std::chrono::steady_clock::time_point{};
+      auto previous_processor_update = std::chrono::steady_clock::time_point{};
       std::uint64_t audio_sequence = 0;
       std::uint64_t observed_generation = 0;
       std::array<float, PLAINROOT_AUDIO_WAVEFORM_FRAMES> waveform{};
@@ -260,7 +260,7 @@ struct AudioSourceMonitor::Impl {
         if (generation != observed_generation) {
           audio_sequence = 0;
           observed_generation = generation;
-          previous_audio_update = {};
+          previous_processor_update = {};
           health_tracker.reset();
         }
         const AudioHealth observed_connection =
@@ -290,19 +290,22 @@ struct AudioSourceMonitor::Impl {
                   current_health, snapshot.is_streaming != 0,
                   snapshot.is_silent != 0, snapshot.has_underrun != 0,
                   snapshot.sequence, snapshot_time);
-              if (snapshot.sequence != 0 && snapshot.sequence != audio_sequence) {
-                const auto audio_update_time = snapshot_time;
+              if (snapshot.sequence != 0) {
+                const bool new_audio_snapshot =
+                    snapshot.sequence != audio_sequence;
                 const double delta_seconds =
-                    previous_audio_update == std::chrono::steady_clock::time_point{}
+                    previous_processor_update ==
+                            std::chrono::steady_clock::time_point{}
                         ? 0.0
-                        : std::chrono::duration<double>(audio_update_time -
-                                                        previous_audio_update)
+                        : std::chrono::duration<double>(snapshot_time -
+                                                        previous_processor_update)
                               .count();
                 spectrum_processor.process_snapshot(
                     spectrum.data(), snapshot.spectrum_bins,
                     static_cast<int>(snapshot.spectrum_channels), waveform.data(),
-                    snapshot.waveform_frames, delta_seconds);
-                previous_audio_update = audio_update_time;
+                    snapshot.waveform_frames, delta_seconds,
+                    new_audio_snapshot);
+                previous_processor_update = snapshot_time;
                 audio_sequence = snapshot.sequence;
               }
             }
@@ -326,7 +329,7 @@ struct AudioSourceMonitor::Impl {
           previous_publish = now;
           previous_health = current_health;
         }
-        wake.wait_for(lock, token, std::chrono::milliseconds(50),
+        wake.wait_for(lock, token, std::chrono::milliseconds(16),
                       [] { return false; });
       }
     });

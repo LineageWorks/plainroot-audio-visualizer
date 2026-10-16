@@ -48,3 +48,11 @@ audio_health_tests = executable(
   install: false,
 )
 test('Audio visualizer capture health', audio_health_tests)
+
+audio_spectrum_processor_tests = executable(
+  'plainroot-audio-spectrum-processor-tests',
+  ['audio_spectrum_processor_test.cpp', 'audio_spectrum_processor.cpp'],
+  dependencies: [toolkit_dep, visualizer_dep],
+  install: false,
+)
+test('Audio spectrum processor cadence', audio_spectrum_processor_tests)
