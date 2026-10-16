@@ -23,6 +23,16 @@ visualizer_library = library(
   install: true,
 )
 
+visualizer_tests = executable(
+  'plainroot-audio-visualizer-tests',
+  'tests/visualizer_test.cpp',
+  dependencies: declare_dependency(
+    link_with: visualizer_library,
+    include_directories: include_directories('include'),
+  ),
+)
+test('Audio visualizer transform', visualizer_tests)
+
 install_headers(
   'include/plainroot/audio_visualizer/visualizer.h',
   'include/plainroot/audio_visualizer/visualizer.hpp',

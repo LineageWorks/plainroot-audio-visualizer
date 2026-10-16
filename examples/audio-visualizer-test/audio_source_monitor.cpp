@@ -237,6 +237,7 @@ struct AudioSourceMonitor::Impl {
           previous_waveform{};
       previous.fill(-1.0);
       auto previous_publish = std::chrono::steady_clock::now();
+      auto previous_audio_update = std::chrono::steady_clock::time_point{};
       std::uint64_t audio_sequence = 0;
       std::uint64_t observed_generation = 0;
       std::array<float, PLAINROOT_AUDIO_WAVEFORM_FRAMES> waveform{};
@@ -246,6 +247,7 @@ struct AudioSourceMonitor::Impl {
         if (generation != observed_generation) {
           audio_sequence = 0;
           observed_generation = generation;
+          previous_audio_update = {};
         }
         {
           std::lock_guard capture_lock(capture_mutex);
@@ -256,10 +258,18 @@ struct AudioSourceMonitor::Impl {
                     capture, nullptr, 0, waveform.data(), waveform.size(), spectrum.data(),
                     spectrum.size(), &snapshot) == PLAINROOT_AUDIO_RESULT_OK &&
                 snapshot.sequence != 0 && snapshot.sequence != audio_sequence) {
+              const auto audio_update_time = std::chrono::steady_clock::now();
+              const double delta_seconds =
+                  previous_audio_update == std::chrono::steady_clock::time_point{}
+                      ? 0.0
+                      : std::chrono::duration<double>(audio_update_time -
+                                                      previous_audio_update)
+                            .count();
               spectrum_processor.process_snapshot(
                   spectrum.data(), snapshot.spectrum_bins,
                   static_cast<int>(snapshot.spectrum_channels), waveform.data(),
-                  snapshot.waveform_frames);
+                  snapshot.waveform_frames, delta_seconds);
+              previous_audio_update = audio_update_time;
               audio_sequence = snapshot.sequence;
             }
           }

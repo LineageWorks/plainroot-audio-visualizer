@@ -23,7 +23,7 @@ class AudioSpectrumProcessor final {
   void set_bar_count(uint32_t bar_count) noexcept;
   void process_snapshot(const double* spectrum, std::size_t spectrum_bins,
                        int spectrum_channels, const float* waveform,
-                       std::size_t waveform_frames);
+                       std::size_t waveform_frames, double delta_seconds);
   std::array<double, AudioSourceMonitor::kBarCount> snapshot() const;
   std::array<double, AudioSourceMonitor::kWaveformSampleCount>
   waveform_snapshot() const;
