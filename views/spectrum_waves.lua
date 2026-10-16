@@ -68,12 +68,30 @@ return {
       end
 
       local path = {}
-      for index = 1, point_count do
-        local x, y = point(index)
-        local progress = (index - 1) / math.max(1, point_count - 1)
-        local color = gradient_color(progress)
-        path[index] = {x, y, color[1], color[2], color[3], color[4]}
+      local subdivisions = 4
+      for segment = 1, point_count - 1 do
+        local x0, y0 = point(segment - 1)
+        local x1, y1 = point(segment)
+        local x2, y2 = point(segment + 1)
+        local x3, y3 = point(segment + 2)
+        for step = 0, subdivisions - 1 do
+          local t = step / subdivisions
+          local t2 = t * t
+          local t3 = t2 * t
+          local x = 0.5 * ((2 * x1) + (-x0 + x2) * t
+              + (2 * x0 - 5 * x1 + 4 * x2 - x3) * t2
+              + (-x0 + 3 * x1 - 3 * x2 + x3) * t3)
+          local y = 0.5 * ((2 * y1) + (-y0 + y2) * t
+              + (2 * y0 - 5 * y1 + 4 * y2 - y3) * t2
+              + (-y0 + 3 * y1 - 3 * y2 + y3) * t3)
+          local progress = ((segment - 1) + t) / math.max(1, point_count - 1)
+          local color = gradient_color(progress)
+          path[#path + 1] = {x, y, color[1], color[2], color[3], color[4]}
+        end
       end
+      local x, y = point(point_count)
+      local color = gradient_color(1)
+      path[#path + 1] = {x, y, color[1], color[2], color[3], color[4]}
       canvas.polyline(path, thickness)
     end
   end,
