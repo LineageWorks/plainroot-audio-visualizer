@@ -41,3 +41,10 @@ executable(
                  audio_dep, i18n_dep, threads_dep, pipewire_dep],
   install: false,
 )
+
+audio_health_tests = executable(
+  'plainroot-audio-health-tests',
+  'audio_health_test.cpp',
+  install: false,
+)
+test('Audio visualizer capture health', audio_health_tests)

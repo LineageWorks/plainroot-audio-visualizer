@@ -40,7 +40,7 @@ struct AudioSourceMonitor::Impl {
   AudioSpectrumProcessor spectrum_processor;
   std::mutex capture_mutex;
   std::atomic<std::uint64_t> source_generation{0};
-  std::atomic<AudioHealth> health{AudioHealth::connecting};
+  std::atomic<AudioHealth> connection_state{AudioHealth::connecting};
   std::jthread meter_thread;
   std::jthread source_thread;
   std::mutex source_request_mutex;
@@ -54,7 +54,7 @@ struct AudioSourceMonitor::Impl {
 
   bool connect_source_locked(std::size_t index) {
     if (index >= sources.size()) return false;
-    health.store(AudioHealth::connecting, std::memory_order_release);
+    connection_state.store(AudioHealth::connecting, std::memory_order_release);
     std::lock_guard lock(capture_mutex);
     source_generation.fetch_add(1, std::memory_order_release);
     spectrum_processor.reset();
@@ -67,7 +67,8 @@ struct AudioSourceMonitor::Impl {
     plainroot_audio_options_v1 options{};
     if (plainroot_audio_options_default_v1(&options) !=
         PLAINROOT_AUDIO_RESULT_OK) {
-      health.store(AudioHealth::disconnected, std::memory_order_release);
+      connection_state.store(AudioHealth::disconnected,
+                             std::memory_order_release);
       return false;
     }
     options.source_kind = source.sink_monitor
@@ -81,7 +82,8 @@ struct AudioSourceMonitor::Impl {
         PLAINROOT_AUDIO_RESULT_OK) {
       std::fprintf(stderr, "audio visualizer: unable to create capture: %s\n",
                    error.data());
-      health.store(AudioHealth::disconnected, std::memory_order_release);
+      connection_state.store(AudioHealth::disconnected,
+                             std::memory_order_release);
       return false;
     }
     if (plainroot_audio_capture_start_v1(capture, error.data(), error.size()) !=
@@ -90,9 +92,12 @@ struct AudioSourceMonitor::Impl {
                    error.data());
       plainroot_audio_capture_destroy_v1(capture);
       capture = nullptr;
-      health.store(AudioHealth::disconnected, std::memory_order_release);
+      connection_state.store(AudioHealth::disconnected,
+                             std::memory_order_release);
       return false;
     }
+    connection_state.store(AudioHealth::waiting_for_stream,
+                           std::memory_order_release);
     return true;
   }
 
@@ -249,16 +254,29 @@ struct AudioSourceMonitor::Impl {
       std::array<float, PLAINROOT_AUDIO_WAVEFORM_FRAMES> waveform{};
       std::array<double, PLAINROOT_AUDIO_MAX_SPECTRUM_BINS * 2u> spectrum{};
       AudioHealth previous_health = AudioHealth::connecting;
-      auto last_snapshot = std::chrono::steady_clock::time_point{};
+      AudioHealthTracker health_tracker;
       while (!token.stop_requested()) {
         const auto generation = source_generation.load(std::memory_order_acquire);
         if (generation != observed_generation) {
           audio_sequence = 0;
           observed_generation = generation;
           previous_audio_update = {};
-          last_snapshot = {};
+          health_tracker.reset();
         }
-        AudioHealth current_health = health.load(std::memory_order_acquire);
+        const AudioHealth observed_connection =
+            connection_state.load(std::memory_order_acquire);
+        AudioHealth current_health = health_tracker.current();
+        if (observed_connection == AudioHealth::connecting ||
+            observed_connection == AudioHealth::disconnected) {
+          current_health = health_tracker.update(
+              observed_connection, false, false, false, 0,
+              AudioHealthTracker::Clock::now());
+        } else if (observed_connection == AudioHealth::waiting_for_stream &&
+                   current_health == AudioHealth::connecting) {
+          current_health = health_tracker.update(
+              observed_connection, false, false, false, 0,
+              AudioHealthTracker::Clock::now());
+        }
         {
           std::lock_guard capture_lock(capture_mutex);
           if (capture != nullptr) {
@@ -267,23 +285,11 @@ struct AudioSourceMonitor::Impl {
             if (plainroot_audio_capture_read_v1(
                     capture, nullptr, 0, waveform.data(), waveform.size(), spectrum.data(),
                     spectrum.size(), &snapshot) == PLAINROOT_AUDIO_RESULT_OK) {
-              const auto snapshot_time = std::chrono::steady_clock::now();
-              if (snapshot.sequence != 0 && snapshot.sequence != audio_sequence) {
-                last_snapshot = snapshot_time;
-              }
-              if (snapshot.is_streaming == 0) {
-                current_health = AudioHealth::waiting_for_stream;
-              } else if (last_snapshot == std::chrono::steady_clock::time_point{} ||
-                         snapshot_time - last_snapshot > std::chrono::seconds(1)) {
-                current_health = AudioHealth::stale;
-              } else if (snapshot.has_underrun != 0) {
-                current_health = AudioHealth::underrun;
-              } else if (snapshot.is_silent != 0) {
-                current_health = AudioHealth::silent;
-              } else {
-                current_health = AudioHealth::live;
-              }
-              health.store(current_health, std::memory_order_release);
+              const auto snapshot_time = AudioHealthTracker::Clock::now();
+              current_health = health_tracker.update(
+                  current_health, snapshot.is_streaming != 0,
+                  snapshot.is_silent != 0, snapshot.has_underrun != 0,
+                  snapshot.sequence, snapshot_time);
               if (snapshot.sequence != 0 && snapshot.sequence != audio_sequence) {
                 const auto audio_update_time = snapshot_time;
                 const double delta_seconds =
@@ -312,7 +318,6 @@ struct AudioSourceMonitor::Impl {
           changed = changed || std::abs(current_waveform[index] -
                                         previous_waveform[index]) > 0.01;
         const auto now = std::chrono::steady_clock::now();
-        current_health = health.load(std::memory_order_acquire);
         if (callback != nullptr && (changed || current_health != previous_health ||
             now - previous_publish >= std::chrono::milliseconds(500))) {
           callback(callback_data, current, current_waveform, current_health);

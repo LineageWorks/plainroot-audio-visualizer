@@ -1,5 +1,7 @@
 #pragma once
 
+#include "audio_health.hpp"
+
 #include <plainroot/toolkit/toolkit.h>
 
 #include <array>
@@ -15,16 +17,6 @@ struct AudioSource {
   std::string label;
   std::string node_name;
   bool sink_monitor = false;
-};
-
-enum class AudioHealth : uint8_t {
-  connecting,
-  disconnected,
-  waiting_for_stream,
-  stale,
-  underrun,
-  silent,
-  live,
 };
 
 class AudioSourceMonitor final {
