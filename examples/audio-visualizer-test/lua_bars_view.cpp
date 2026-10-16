@@ -26,6 +26,15 @@ plainroot_log_field_v1 uint64_field(const char* key, uint64_t value) {
   return field;
 }
 
+plainroot_log_field_v1 double_field(const char* key, double value) {
+  plainroot_log_field_v1 field{};
+  field.struct_size = sizeof(field);
+  field.key = key;
+  field.type = PLAINROOT_LOG_VALUE_DOUBLE;
+  field.value.double_value = value;
+  return field;
+}
+
 void log_debug(const char* message,
                std::span<const plainroot_log_field_v1> fields = {}) {
   (void)plainroot::core::logging::write(PLAINROOT_LOG_LEVEL_DEBUG,
@@ -89,6 +98,10 @@ bool LuaBarsView::select_view(const char* script_path, std::string* error) {
   selected_path_ = script_path;
   requested_bar_count_ = requested_bar_count;
   render_logged_ = false;
+  render_metrics_started_ = {};
+  render_metrics_frames_ = 0;
+  render_metrics_commands_ = 0;
+  render_metrics_time_ms_ = 0.0;
   if (debug_) {
     const auto path_field = string_field("path", script_path);
     log_debug("Lua view loaded", std::span(&path_field, 1));
@@ -122,6 +135,7 @@ int LuaBarsView::render(const plainroot_ui_rect_v1* bounds,
   if (view_ == nullptr || bounds == nullptr || theme == nullptr ||
       commands == nullptr || bounds->width <= 0.0F || bounds->height <= 0.0F)
     return 0;
+  const auto render_started = std::chrono::steady_clock::now();
   std::array<plainroot_canvas_lua_value_v1, kBarCount> bar_entries{};
   std::array<plainroot_canvas_lua_value_v1,
       kWaveformSampleCount> waveform_entries{};
@@ -197,6 +211,37 @@ int LuaBarsView::render(const plainroot_ui_rect_v1* bounds,
         path_field, frame_field, command_field};
     log_debug("Lua view rendered", fields);
     render_logged_ = true;
+  }
+  if (debug_) {
+    const auto render_finished = std::chrono::steady_clock::now();
+    if (render_metrics_started_ == std::chrono::steady_clock::time_point{})
+      render_metrics_started_ = render_started;
+    ++render_metrics_frames_;
+    render_metrics_commands_ += static_cast<uint64_t>(
+        plainroot_render_command_list_v2_count(commands) - commands_before);
+    render_metrics_time_ms_ += std::chrono::duration<double, std::milli>(
+        render_finished - render_started).count();
+    const double elapsed_seconds = std::chrono::duration<double>(
+        render_finished - render_metrics_started_).count();
+    if (elapsed_seconds >= 1.0) {
+      const auto path_field = string_field("view", selected_path_.c_str());
+      const auto frames_field = double_field(
+          "lua_render_fps", render_metrics_frames_ / elapsed_seconds);
+      const auto average_time_field = double_field(
+          "lua_render_average_ms",
+          render_metrics_time_ms_ / render_metrics_frames_);
+      const auto commands_field = double_field(
+          "average_commands_per_frame",
+          static_cast<double>(render_metrics_commands_) /
+              render_metrics_frames_);
+      const plainroot_log_field_v1 fields[] = {
+          path_field, frames_field, average_time_field, commands_field};
+      log_debug("Lua view render performance", fields);
+      render_metrics_started_ = render_finished;
+      render_metrics_frames_ = 0;
+      render_metrics_commands_ = 0;
+      render_metrics_time_ms_ = 0.0;
+    }
   }
   if (debug_ && !error_.empty()) {
     const auto frame_field = uint64_field("frame", context.frame_index);

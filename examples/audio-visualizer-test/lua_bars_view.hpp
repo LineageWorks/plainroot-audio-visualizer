@@ -4,6 +4,7 @@
 #include <plainroot/ui/widgets.h>
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -47,6 +48,10 @@ class LuaBarsView final {
   std::string selected_path_;
   bool render_logged_ = false;
   bool debug_ = false;
+  std::chrono::steady_clock::time_point render_metrics_started_{};
+  uint64_t render_metrics_frames_ = 0;
+  uint64_t render_metrics_commands_ = 0;
+  double render_metrics_time_ms_ = 0.0;
 };
 
 }  // namespace visualizer_test

@@ -15,6 +15,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdint>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <memory>
@@ -87,7 +88,7 @@ class VisualizerTestApp final {
   }
 
   bool initialize(const std::string& font_path, bool debug,
-                  std::string* error) {
+                  std::string_view initial_view, std::string* error) {
     debug_ = debug;
     lua_view_.set_debug(debug_);
     log_debug("startup", "starting audio visualizer test");
@@ -131,7 +132,8 @@ class VisualizerTestApp final {
     }
     if (!lua_view_.initialize(AUDIO_VISUALIZER_BARS_LUA_PATH, error))
       return false;
-    return build_view(error);
+    if (!build_view(error)) return false;
+    return initial_view.empty() || select_initial_view(initial_view, error);
   }
 
   plainroot_ui_context* context() const noexcept { return context_; }
@@ -203,6 +205,24 @@ class VisualizerTestApp final {
   }
 
  private:
+  bool select_initial_view(std::string_view name, std::string* error) {
+    const int32_t value = name == "bars" ? 0
+        : name == "wave" ? 1
+        : name == "wave-line" ? 2
+        : name == "spectrum-waves" ? 3 : -1;
+    if (value < 0) {
+      *error = "PLAINROOT_AUDIO_VISUALIZER_TEST_VIEW must be bars, wave, "
+               "wave-line, or spectrum-waves";
+      return false;
+    }
+    if (plainroot_ui_dropdown_set_value_v1(view_dropdown_, value) !=
+        PLAINROOT_UI_RESULT_OK) {
+      *error = "unable to select initial visualizer view";
+      return false;
+    }
+    return true;
+  }
+
   struct LevelsTask {
     VisualizerTestApp* owner;
     std::array<double, visualizer_test::AudioSourceMonitor::kBarCount> bars;
@@ -517,7 +537,12 @@ int main(int argc, char** argv) {
 
   VisualizerTestApp ui;
   std::string error;
-  if (!ui.initialize(font_path, debug, &error)) {
+  const char* initial_view =
+      std::getenv("PLAINROOT_AUDIO_VISUALIZER_TEST_VIEW");
+  if (!ui.initialize(font_path, debug,
+                     initial_view == nullptr ? std::string_view{}
+                                             : std::string_view(initial_view),
+                     &error)) {
     log(PLAINROOT_LOG_LEVEL_ERROR, "startup", error);
     return 1;
   }
