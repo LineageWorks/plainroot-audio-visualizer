@@ -12,14 +12,20 @@ return {
       return
     end
 
-    -- Keep columns resolvable on narrow displays and avoid emitting more bars
-    -- than the available horizontal space can show as separate shapes.
-    local count = math.min(source_count, math.max(1, math.floor(width / 2.5)))
-    local slot_width = width / count
+    -- Use a whole-pixel layout so adjacent rectangles rasterize with uniform
+    -- gaps instead of alternating as fractional coordinates round differently.
+    local layout_width = math.max(1, math.floor(width))
+    -- Keep enough room for a visible bar and gap on narrow displays.
+    local count = math.min(source_count,
+                           math.max(1, math.floor(layout_width / 5)))
+    local slot_width = layout_width / count
     local requested_gap = math.max(0, ctx.data.gap or 4)
-    local gap = math.min(requested_gap, slot_width * 0.22, 3)
+    local gap = math.floor(math.min(requested_gap, slot_width * 0.22, 3))
     local corner_radius = math.max(0, ctx.data.corner_radius or 6)
-    local bar_width = math.max(0, (width - gap * (count - 1)) / count)
+    local bar_width = math.max(1, math.floor(
+      (layout_width - gap * (count - 1)) / count))
+    local used_width = bar_width * count + gap * (count - 1)
+    local start_x = math.floor((layout_width - used_width) * 0.5)
     local color = ctx.theme.colors.primary
     for index = 1, count do
       -- Pool adjacent bins when the source has finer resolution than the
@@ -33,7 +39,7 @@ return {
       local bounded = math.max(0, math.min(1, level))
       local bar_height = math.min(height, math.max(math.min(2, height),
                                                    bounded * height * 0.82))
-      local x = (index - 1) * (bar_width + gap)
+      local x = start_x + (index - 1) * (bar_width + gap)
       local radius = math.min(corner_radius, bar_width * 0.5,
                               bar_height * 0.5, math.min(width, height) * 0.04)
       canvas.rect(x, height - bar_height, bar_width, bar_height, color,
