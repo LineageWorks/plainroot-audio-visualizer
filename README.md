@@ -40,9 +40,14 @@ the `plainroot-audio-visualizer` pkg-config module, and bundled Lua views under
 draws the same samples as a smoothed, rounded line using the Lua canvas curve
 primitive. Views may set `bar_count` in their returned table to request 0 to
 1024 spectrum bars from the host. `bars.lua` permits up to 1024 and
-`spectrum_waves.lua` requests 256, splitting them into four 64-bin groups.
-All views use `plainroot-canvas-lua` and accept host-provided data and theme
-colors. Meson consumers can use:
+`spectrum_waves.lua` requests 256, splitting them across up to four traces
+based on the available height. All views use `plainroot-canvas-lua` and accept
+host-provided data and theme colors. They derive layout, spacing, stroke
+weight, and sample density from `ctx.area`, so the same view can render in
+phone, tablet, and laptop-sized areas. Frequency bars, spectrum traces, and
+filled waveform columns pool source samples to match horizontal resolution
+while preserving peaks. The waveform line bounds its point density to the
+visible area. Meson consumers can use:
 
 ```meson
 visualizer_dep = dependency('plainroot-audio-visualizer', version: '>= 0.2.0')

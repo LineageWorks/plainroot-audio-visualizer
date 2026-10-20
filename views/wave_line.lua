@@ -4,16 +4,17 @@ return {
   api_version = 1,
   bar_count = 0,
   render = function(ctx, canvas)
-    local width = ctx.area.width
-    local height = ctx.area.height
+    local width = math.max(0, ctx.area.width or 0)
+    local height = math.max(0, ctx.area.height or 0)
     local samples = ctx.data.waveform or {}
     local sample_count = #samples
-    if sample_count == 0 then
+    if width <= 0 or height <= 0 or sample_count == 0 then
       return
     end
-    -- The Lua canvas expands curves into rounded line commands. Keep the
-    -- rendered point count bounded while sampling across the full PCM frame.
-    local count = math.min(sample_count, 128)
+    -- Match the line's point density to its visible width, with a firm upper
+    -- bound so very wide displays do not create oversized paths.
+    local target_count = math.max(2, math.min(256, math.floor(width / 3)))
+    local count = math.min(sample_count, target_count)
 
     local center = height * 0.5
     local color = ctx.theme.colors.primary
@@ -22,11 +23,13 @@ return {
       peak = math.max(peak, math.abs(sample))
     end
     if peak < 0.005 then
-      canvas.rect(0, center - 2, width, 4, color, 2)
+      local baseline = math.min(3, math.max(1, math.min(width, height) * 0.012))
+      canvas.rect(0, center - baseline * 0.5, width, baseline, color,
+                  baseline * 0.5)
       return
     end
 
-    local thickness = math.max(2, height * 0.018)
+    local thickness = math.max(1, math.min(6, math.min(width, height) * 0.018))
     local function sample_y(sample)
       local amplitude = math.max(-1, math.min(1, sample))
       return center - amplitude * height * 0.44
@@ -45,7 +48,7 @@ return {
       return progress * width, sample_y(samples[sample_index])
     end
     local path = {}
-    local subdivisions = 4
+    local subdivisions = width < 600 and 2 or 4
     for segment = 1, count - 1 do
       local x0, y0 = point(segment - 1)
       local x1, y1 = point(segment)
