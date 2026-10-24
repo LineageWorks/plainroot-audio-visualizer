@@ -7,6 +7,7 @@
 #include <plainroot/ui/widgets.h>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/core/log.hpp>
+#include <plainroot/core/filesystem.hpp>
 #include <plainroot/i18n/i18n.h>
 
 #include <algorithm>
@@ -16,8 +17,6 @@
 #include <cstdio>
 #include <cstdint>
 #include <cstdlib>
-#include <fstream>
-#include <iterator>
 #include <memory>
 #include <mutex>
 #include <new>
@@ -93,17 +92,20 @@ class VisualizerTestApp final {
     debug_ = debug;
     lua_view_.set_debug(debug_);
     log_debug("startup", "starting audio visualizer test");
-    std::ifstream font(font_path, std::ios::binary);
-    if (!font) {
+    plainroot::core::filesystem::Buffer font;
+    if (plainroot::core::filesystem::read_bytes(font_path, font) !=
+        PLAINROOT_CORE_FS_OK) {
       *error = "unable to open UI font: " + font_path;
       return false;
     }
-    font_data_.assign(std::istreambuf_iterator<char>(font),
-                      std::istreambuf_iterator<char>());
-    if (font_data_.empty()) {
+    const auto font_bytes = font.bytes();
+    if (font_bytes.empty()) {
       *error = "UI font file is empty";
       return false;
     }
+    const auto* font_data =
+        reinterpret_cast<const uint8_t*>(font_bytes.data());
+    font_data_.assign(font_data, font_data + font_bytes.size());
 
     plainroot_ui_theme_v3 theme{};
     theme.struct_size = sizeof(theme);
