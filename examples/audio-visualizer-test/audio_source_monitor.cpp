@@ -26,6 +26,47 @@
 
 namespace visualizer_test {
 
+namespace {
+
+std::size_t next_utf8_boundary(std::string_view text,
+                               std::size_t offset) noexcept {
+  if (offset >= text.size()) return text.size();
+  const auto lead = static_cast<unsigned char>(text[offset]);
+  const std::size_t length = lead < 0x80 ? 1
+      : (lead & 0xE0) == 0xC0 ? 2
+      : (lead & 0xF0) == 0xE0 ? 3
+      : (lead & 0xF8) == 0xF0 ? 4 : 1;
+  if (offset + length > text.size()) return offset + 1;
+  for (std::size_t index = 1; index < length; ++index) {
+    if ((static_cast<unsigned char>(text[offset + index]) & 0xC0) != 0x80)
+      return offset + 1;
+  }
+  return offset + length;
+}
+
+std::string compact_source_label(std::string_view label) {
+  constexpr std::size_t kMaximumCodepoints = 36;
+  std::size_t count = 0;
+  for (std::size_t offset = 0; offset < label.size();
+       offset = next_utf8_boundary(label, offset))
+    ++count;
+  if (count <= kMaximumCodepoints) return std::string(label);
+
+  constexpr std::size_t kPrefixCodepoints = 23;
+  constexpr std::size_t kSuffixCodepoints =
+      kMaximumCodepoints - kPrefixCodepoints - 1;
+  std::size_t prefix_end = 0;
+  for (std::size_t index = 0; index < kPrefixCodepoints; ++index)
+    prefix_end = next_utf8_boundary(label, prefix_end);
+  std::size_t suffix_start = 0;
+  for (std::size_t index = 0; index < count - kSuffixCodepoints; ++index)
+    suffix_start = next_utf8_boundary(label, suffix_start);
+  return std::string(label.substr(0, prefix_end)) + "…" +
+      std::string(label.substr(suffix_start));
+}
+
+}  // namespace
+
 struct AudioSourceMonitor::Impl {
   BarsChangedFn callback = nullptr;
   void* callback_data = nullptr;
@@ -133,9 +174,7 @@ struct AudioSourceMonitor::Impl {
     source.sink_monitor = is_sink;
     source.label = is_sink ? "Output monitor — " : "Input — ";
     source.label += description;
-    source.label += " [";
-    source.label += node_name;
-    source.label += "]";
+    source.label = compact_source_label(source.label);
     self->sources.push_back(std::move(source));
   }
 

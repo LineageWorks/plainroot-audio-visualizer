@@ -88,7 +88,8 @@ class VisualizerTestApp final {
   }
 
   bool initialize(const std::string& font_path, bool debug,
-                  std::string_view initial_view, std::string* error) {
+                  std::string_view initial_view,
+                  std::string_view initial_theme, std::string* error) {
     debug_ = debug;
     lua_view_.set_debug(debug_);
     log_debug("startup", "starting audio visualizer test");
@@ -109,7 +110,15 @@ class VisualizerTestApp final {
 
     plainroot_ui_theme_v3 theme{};
     theme.struct_size = sizeof(theme);
-    if (plainroot_ui_theme_default_v3(PLAINROOT_UI_THEME_DARK, &theme) !=
+    const uint32_t theme_preset =
+        initial_theme.empty() || initial_theme == "dark"
+            ? PLAINROOT_UI_THEME_DARK
+            : initial_theme == "light" ? PLAINROOT_UI_THEME_LIGHT : 0;
+    if (theme_preset == 0) {
+      *error = "PLAINROOT_AUDIO_VISUALIZER_TEST_THEME must be light or dark";
+      return false;
+    }
+    if (plainroot_ui_theme_default_v3(theme_preset, &theme) !=
         PLAINROOT_UI_RESULT_OK) {
       *error = "unable to create the default UI theme";
       return false;
@@ -194,8 +203,7 @@ class VisualizerTestApp final {
       *error = "unable to select the first audio source";
       return false;
     }
-    set_text(status_, std::string(_("Connecting to audio source")) + " — " +
-                          sources.front().label);
+    set_text(status_, _("Connecting to audio source"));
     return true;
   }
 
@@ -227,9 +235,10 @@ class VisualizerTestApp final {
   }
 
   bool build_view(std::string* error) {
-    auto* root = plainroot_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
+    auto* root = plainroot_ui_vertical_scroll_area_create_v1(
+        context_, 0.0F, 0.0F, 1.0F);
     auto* padding = plainroot_ui_padding_create_v1(
-        context_, 24.0F, 24.0F, 24.0F, 24.0F, 1.0F);
+        context_, 16.0F, 16.0F, 16.0F, 16.0F, 1.0F);
     auto* column = plainroot_ui_box_create_v1(
         context_, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 1.0F);
     auto* visualizer = plainroot_ui_scroll_area_create_v1(
@@ -241,8 +250,7 @@ class VisualizerTestApp final {
 
     constexpr std::string_view heading = "Audio Visualizer Test";
     constexpr std::string_view description =
-        "A focused test of audio source selection, shared capture and analysis, and "
-        "plainroot-audio-visualizer output.";
+        "PipeWire audio rendered through Canvas views.";
     auto* title = plainroot_ui_label_create_v1(
         context_, heading.data(), static_cast<uint32_t>(heading.size()),
         PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
@@ -334,8 +342,7 @@ class VisualizerTestApp final {
       set_text(self->status_, _("Unable to queue audio source selection"));
       return;
     }
-    set_text(self->status_, std::string(_("Connecting to audio source")) + " — " +
-        self->monitor_->sources()[static_cast<std::size_t>(selected)].label);
+    set_text(self->status_, _("Connecting to audio source"));
     const auto index_field = uint64_field("index", selected);
     const auto label_field = string_field(
         "label", self->monitor_->sources()[
@@ -558,9 +565,13 @@ int main(int argc, char** argv) {
   std::string error;
   const char* initial_view =
       std::getenv("PLAINROOT_AUDIO_VISUALIZER_TEST_VIEW");
+  const char* initial_theme =
+      std::getenv("PLAINROOT_AUDIO_VISUALIZER_TEST_THEME");
   if (!ui.initialize(font_path, debug,
                      initial_view == nullptr ? std::string_view{}
                                              : std::string_view(initial_view),
+                     initial_theme == nullptr ? std::string_view{}
+                                              : std::string_view(initial_theme),
                      &error)) {
     log(PLAINROOT_LOG_LEVEL_ERROR, "startup", error);
     return 1;
@@ -581,7 +592,7 @@ int main(int argc, char** argv) {
   window_options.app_id = "org.plainroot.AudioVisualizerTest";
   window_options.initial_width = 800;
   window_options.initial_height = 480;
-  window_options.minimum_width = 480;
+  window_options.minimum_width = 320;
   window_options.minimum_height = 320;
   window_options.ui_context = ui.context();
   window_options.clear_color[0] = 0.055F;
