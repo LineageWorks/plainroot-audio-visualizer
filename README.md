@@ -37,9 +37,9 @@ Installation provides `libplainroot-audio-visualizer.so`, the public header,
 the `plainroot-audio-visualizer` pkg-config module, and bundled Lua views under
 `share/plainroot-audio-visualizer/views`. `bars.lua` is the default view;
 `wave.lua` draws a filled waveform from normalized PCM samples. `wave_line.lua`
-draws the same samples as a smoothed, rounded line using the Lua canvas curve
-primitive. Views may set `bar_count` in their returned table to request 0 to
-1024 spectrum bars from the host. `bars.lua` permits up to 1024 and
+draws the same samples as a smoothed, rounded line using the batched Lua canvas
+polyline primitive. Views may set `bar_count` in their returned table to
+request 0 to 1024 spectrum bars from the host. `bars.lua` permits up to 1024 and
 `spectrum_waves.lua` requests 256, splitting them across up to four traces
 based on the available height. All views use `plainroot-canvas-lua` and accept
 host-provided data and theme colors. They derive layout, spacing, stroke
@@ -54,8 +54,11 @@ visualizer_dep = dependency('plainroot-audio-visualizer', version: '>= 0.2.0')
 ```
 
 The library emits visual data, not draw commands. The bundled views are
-consumer assets: wallpaperd and the toolkit showcase use `bars.lua`, while the
-standalone test app can switch among the bundled views.
+consumer assets: wallpaperd loads the default bars view or a configured view,
+and the standalone test app can switch among all bundled views. The general
+toolkit showcase no longer hosts audio capture or visualizer views. Toolkit
+Canvas Lua integration is tracked separately in the PlainrootDE Canvas Lua
+roadmap in the plainroot-docs repository.
 
 ## Standalone test app
 
