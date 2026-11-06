@@ -1,8 +1,10 @@
 #include "lua_bars_view.hpp"
 
 #include <plainroot/core/log.hpp>
+#include <plainroot/ui/ui.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace visualizer_test {
@@ -39,6 +41,26 @@ void log_debug(const char* message,
                std::span<const plainroot_log_field_v1> fields = {}) {
   (void)plainroot::core::logging::write(PLAINROOT_LOG_LEVEL_DEBUG,
                                       "visualizer-view", message, fields);
+}
+
+float linear_srgb_component(float component) {
+  const float bounded = std::clamp(component, 0.0F, 1.0F);
+  return bounded <= 0.04045F
+      ? bounded / 12.92F
+      : std::pow((bounded + 0.055F) / 1.055F, 2.4F);
+}
+
+float relative_luminance(const float rgba[4]) {
+  return 0.2126F * linear_srgb_component(rgba[0]) +
+         0.7152F * linear_srgb_component(rgba[1]) +
+         0.0722F * linear_srgb_component(rgba[2]);
+}
+
+bool is_dark_theme(const plainroot_ui_theme_v1& theme) {
+  // UI theme v1 has no explicit scheme field; infer it from paired content
+  // and surface roles so every render follows a changed host theme.
+  return relative_luminance(theme.colors[PLAINROOT_UI_COLOR_TEXT_PRIMARY]) >
+         relative_luminance(theme.colors[PLAINROOT_UI_COLOR_SURFACE]);
 }
 
 }  // namespace
@@ -169,7 +191,8 @@ int LuaBarsView::render(const plainroot_ui_rect_v1* bounds,
   context.area = {sizeof(context.area), bounds->x, bounds->y,
                   bounds->width, bounds->height, 1.0F};
   context.theme.struct_size = sizeof(context.theme);
-  context.theme.flags = PLAINROOT_CANVAS_LUA_THEME_DARK;
+  if (is_dark_theme(*theme))
+    context.theme.flags |= PLAINROOT_CANVAS_LUA_THEME_DARK;
   for (std::size_t role = 0; role < PLAINROOT_UI_COLOR_ROLE_COUNT; ++role)
     std::memcpy(context.theme.colors[role], theme->colors[role],
                 sizeof(context.theme.colors[role]));

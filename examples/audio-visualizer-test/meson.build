@@ -14,6 +14,7 @@ subdir('po')
 toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.2.0')
 core_dep = dependency('plainroot-core', version: '>= 0.3.0')
 ui_dep = dependency('plainroot-ui', version: '>= 0.6.0')
+render_dep = dependency('plainroot-render', version: '>= 0.8.0')
 visualizer_dep = dependency('plainroot-audio-visualizer', version: '>= 0.1.0')
 audio_dep = dependency('plainroot-audio', version: '>= 0.1.0')
 i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')
@@ -56,3 +57,13 @@ audio_spectrum_processor_tests = executable(
   install: false,
 )
 test('Audio spectrum processor cadence', audio_spectrum_processor_tests)
+
+lua_bars_view_theme_tests = executable(
+  'plainroot-audio-visualizer-lua-theme-tests',
+  ['tests/lua_bars_view_theme_test.cpp', 'lua_bars_view.cpp'],
+  cpp_args: ['-DPLAINROOT_AUDIO_VISUALIZER_THEME_FIXTURE="' +
+             (meson.current_source_dir() / 'tests/lua_bars_view_theme.lua') + '"'],
+  dependencies: [core_dep, ui_dep, render_dep, canvas_lua_dep],
+  install: false,
+)
+test('Lua visualizer view follows UI theme', lua_bars_view_theme_tests)
