@@ -33,6 +33,28 @@ visualizer_tests = executable(
 )
 test('Audio visualizer transform', visualizer_tests)
 
+canvas_lua_dep = dependency('plainroot-canvas-lua', version: '>= 0.2.0',
+                            required: false)
+if canvas_lua_dep.found()
+  visualizer_view_tests = executable(
+    'plainroot-audio-visualizer-view-tests',
+    'tests/visualizer_views_test.cpp',
+    dependencies: canvas_lua_dep,
+    cpp_args: [
+      '-DPLAINROOT_AUDIO_VISUALIZER_BARS_VIEW="' +
+        (meson.current_source_dir() / 'views/bars.lua') + '"',
+      '-DPLAINROOT_AUDIO_VISUALIZER_WAVE_VIEW="' +
+        (meson.current_source_dir() / 'views/wave.lua') + '"',
+      '-DPLAINROOT_AUDIO_VISUALIZER_WAVE_LINE_VIEW="' +
+        (meson.current_source_dir() / 'views/wave_line.lua') + '"',
+      '-DPLAINROOT_AUDIO_VISUALIZER_SPECTRUM_WAVES_VIEW="' +
+        (meson.current_source_dir() / 'views/spectrum_waves.lua') + '"',
+    ],
+    install: false,
+  )
+  test('Audio visualizer Lua views', visualizer_view_tests)
+endif
+
 install_headers(
   'include/plainroot/audio_visualizer/visualizer.h',
   'include/plainroot/audio_visualizer/visualizer.hpp',

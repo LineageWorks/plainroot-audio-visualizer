@@ -33,30 +33,20 @@ return {
     local thickness = math.max(1, math.min(4, math.min(width, height) * 0.008))
     local target_points = math.max(2, math.min(256, math.floor(width / 4)))
     local subdivisions = width < 600 and 2 or 4
+    -- Keep the multi-band palette tied to theme roles. Each role is intended
+    -- for visible foreground content, so the traces adapt to light and dark
+    -- surfaces without baking a fixed RGB palette into the view.
     local gradient_stops = {
-      {
-        {0.05, 0.78, 1.00, 1},
-        {0.18, 0.36, 1.00, 1},
-      },
-      {
-        {0.18, 0.95, 0.72, 1},
-        {0.05, 0.62, 0.90, 1},
-      },
-      {
-        {1.00, 0.78, 0.20, 1},
-        {1.00, 0.32, 0.22, 1},
-      },
-      {
-        {1.00, 0.34, 0.72, 1},
-        {0.62, 0.28, 1.00, 1},
-      },
+      {ctx.theme.colors.primary, ctx.theme.colors.focus},
+      {ctx.theme.colors.focus, ctx.theme.colors.on_surface},
+      {ctx.theme.colors.on_surface, ctx.theme.colors.error},
+      {ctx.theme.colors.error, ctx.theme.colors.primary},
     }
     for wave = wave_count, 1, -1 do
       local first_bin = math.floor((wave - 1) * sample_count / wave_count) + 1
       local last_bin = math.floor(wave * sample_count / wave_count)
       local source_count = last_bin - first_bin + 1
       local point_count = math.max(2, math.min(source_count, target_points))
-      local alpha = 0.38 + (wave / wave_count) * 0.5
       local stops = gradient_stops[wave]
       local start_color = stops[1]
       local end_color = stops[2]
@@ -65,7 +55,7 @@ return {
           start_color[1] + (end_color[1] - start_color[1]) * progress,
           start_color[2] + (end_color[2] - start_color[2]) * progress,
           start_color[3] + (end_color[3] - start_color[3]) * progress,
-          base[4] * alpha,
+          base[4],
         }
       end
       local function point(index)

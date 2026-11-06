@@ -74,8 +74,13 @@ sample ranges, and emitted draw-command counts. Use `--font PATH` to select a
 UI font; a positional font path remains supported.
 
 The transform tests cover validation, channel averaging, uneven bin grouping,
-clamping, raw-level fallback, output capacity, and version 2 smoothing.
-Waveform mapping and renderer-specific animation policies remain with consumers.
+clamping, raw-level fallback, output capacity, and version 2 smoothing. When
+`plainroot-canvas-lua` is available, a second test target loads all four shipped
+views and checks empty and silent input, narrow and short areas, peak pooling,
+maximum requested bar counts, and light/dark theme response. The
+`spectrum_waves.lua` palette uses semantic primary, focus, on-surface, and error
+roles instead of fixed RGB stops. Waveform mapping and renderer-specific
+animation policies remain with consumers.
 
 ## License
 
