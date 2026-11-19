@@ -3,24 +3,19 @@
 
 #include <plainroot/audio/audio.h>
 
-#include <pipewire/context.h>
-#include <pipewire/core.h>
-#include <pipewire/keys.h>
-#include <pipewire/pipewire.h>
-#include <pipewire/thread-loop.h>
-#include <spa/utils/hook.h>
-
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <cstdio>
-#include <cstring>
+#include <exception>
+#include <memory>
 #include <mutex>
 #include <new>
 #include <optional>
 #include <stop_token>
+#include <string_view>
 #include <thread>
 #include <utility>
 
@@ -70,13 +65,7 @@ std::string compact_source_label(std::string_view label) {
 struct AudioSourceMonitor::Impl {
   BarsChangedFn callback = nullptr;
   void* callback_data = nullptr;
-  pw_thread_loop* loop = nullptr;
-  pw_context* context = nullptr;
-  pw_core* core = nullptr;
-  pw_registry* registry = nullptr;
   plainroot_audio_capture* capture = nullptr;
-  spa_hook core_listener{};
-  spa_hook registry_listener{};
   std::vector<AudioSource> sources;
   AudioSpectrumProcessor spectrum_processor;
   std::mutex capture_mutex;
@@ -87,11 +76,6 @@ struct AudioSourceMonitor::Impl {
   std::mutex source_request_mutex;
   std::condition_variable_any source_request_wake;
   std::optional<std::size_t> pending_source;
-  uint32_t sync_sequence = SPA_ID_INVALID;
-  uint32_t completed_sequence = SPA_ID_INVALID;
-  bool loop_started = false;
-  bool pipewire_initialized = false;
-  bool discovery_complete = false;
 
   bool connect_source_locked(std::size_t index) {
     if (index >= sources.size()) return false;
@@ -142,103 +126,67 @@ struct AudioSourceMonitor::Impl {
     return true;
   }
 
-  static void core_done(void* data, uint32_t id, int seq) {
-    auto* self = static_cast<Impl*>(data);
-    if (id == PW_ID_CORE && static_cast<uint32_t>(seq) == self->sync_sequence) {
-      self->completed_sequence = static_cast<uint32_t>(seq);
-      pw_thread_loop_signal(self->loop, false);
-    }
-  }
-
-  static void registry_global(void* data, uint32_t, uint32_t,
-                              const char* type, uint32_t,
-                              const spa_dict* properties) {
-    if (type == nullptr || std::strcmp(type, PW_TYPE_INTERFACE_Node) != 0 ||
-        properties == nullptr)
-      return;
-    auto* self = static_cast<Impl*>(data);
-    if (self->discovery_complete) return;
-    const char* media_class = spa_dict_lookup(properties, PW_KEY_MEDIA_CLASS);
-    const bool is_sink = media_class != nullptr &&
-        std::strcmp(media_class, "Audio/Sink") == 0;
-    if (!is_sink && (media_class == nullptr ||
-        std::strcmp(media_class, "Audio/Source") != 0))
-      return;
-    const char* node_name = spa_dict_lookup(properties, PW_KEY_NODE_NAME);
-    if (node_name == nullptr || node_name[0] == '\0') return;
-    const char* description =
-        spa_dict_lookup(properties, PW_KEY_NODE_DESCRIPTION);
-    if (description == nullptr || description[0] == '\0') description = node_name;
-    AudioSource source;
-    source.node_name = node_name;
-    source.sink_monitor = is_sink;
-    source.label = is_sink ? "Output monitor — " : "Input — ";
-    source.label += description;
-    source.label = compact_source_label(source.label);
-    self->sources.push_back(std::move(source));
-  }
-
   bool discover(std::string* error) {
-    static const pw_core_events core_events = [] {
-      pw_core_events events{};
-      events.version = PW_VERSION_CORE_EVENTS;
-      events.done = core_done;
-      return events;
-    }();
-    static const pw_registry_events registry_events = [] {
-      pw_registry_events events{};
-      events.version = PW_VERSION_REGISTRY_EVENTS;
-      events.global = registry_global;
-      return events;
-    }();
-    spa_zero(core_listener);
-    spa_zero(registry_listener);
-    loop = pw_thread_loop_new("plainroot-toolkit-media", nullptr);
-    if (loop == nullptr) {
-      if (error != nullptr) *error = "unable to create PipeWire thread loop";
+    plainroot_audio_source_list* discovered = nullptr;
+    std::array<char, 512> discovery_error{};
+    const auto result = plainroot_audio_source_list_discover_v1(
+        &discovered, discovery_error.data(), discovery_error.size());
+    if (result != PLAINROOT_AUDIO_RESULT_OK) {
+      if (error != nullptr)
+        *error = discovery_error[0] != '\0'
+            ? discovery_error.data()
+            : "unable to enumerate PipeWire audio sources";
       return false;
     }
-    context = pw_context_new(pw_thread_loop_get_loop(loop), nullptr, 0);
-    if (context == nullptr) {
-      if (error != nullptr) *error = "unable to create PipeWire context";
+
+    const auto destroy_list = [](plainroot_audio_source_list* list) {
+      plainroot_audio_source_list_destroy_v1(list);
+    };
+    const std::unique_ptr<plainroot_audio_source_list,
+                          decltype(destroy_list)> list(discovered,
+                                                       destroy_list);
+    try {
+      const std::uint32_t count =
+          plainroot_audio_source_list_count_v1(list.get());
+      sources.clear();
+      sources.reserve(count);
+      for (std::uint32_t index = 0; index < count; ++index) {
+        plainroot_audio_source_info_v1 source_info{};
+        source_info.struct_size = sizeof(source_info);
+        if (plainroot_audio_source_list_get_v1(list.get(), index,
+                                               &source_info) !=
+                PLAINROOT_AUDIO_RESULT_OK ||
+            source_info.node_name == nullptr ||
+            source_info.display_name == nullptr) {
+          if (error != nullptr)
+            *error = "PipeWire returned an invalid audio source entry";
+          sources.clear();
+          return false;
+        }
+        AudioSource source;
+        source.sink_monitor = source_info.kind ==
+            PLAINROOT_AUDIO_SOURCE_OUTPUT_MONITOR_NODE;
+        source.node_name = source_info.node_name;
+        source.label = source.sink_monitor ? "Output monitor — " : "Input — ";
+        source.label += source_info.display_name;
+        source.label = compact_source_label(source.label);
+        sources.push_back(std::move(source));
+      }
+      std::sort(sources.begin(), sources.end(),
+                [](const AudioSource& a, const AudioSource& b) {
+                  if (a.sink_monitor != b.sink_monitor)
+                    return a.sink_monitor;
+                  return a.label < b.label;
+                });
+    } catch (const std::bad_alloc&) {
+      sources.clear();
+      if (error != nullptr) *error = "unable to allocate PipeWire source list";
+      return false;
+    } catch (const std::exception&) {
+      sources.clear();
+      if (error != nullptr) *error = "unable to read PipeWire source list";
       return false;
     }
-    core = pw_context_connect(context, nullptr, 0);
-    if (core == nullptr) {
-      if (error != nullptr) *error = "unable to connect to PipeWire";
-      return false;
-    }
-    pw_core_add_listener(core, &core_listener, &core_events, this);
-    registry = pw_core_get_registry(core, PW_VERSION_REGISTRY, 0);
-    if (registry == nullptr) {
-      if (error != nullptr) *error = "unable to enumerate PipeWire sources";
-      return false;
-    }
-    pw_registry_add_listener(registry, &registry_listener, &registry_events,
-                             this);
-    if (pw_thread_loop_start(loop) < 0) {
-      if (error != nullptr) *error = "unable to start PipeWire thread loop";
-      return false;
-    }
-    loop_started = true;
-    pw_thread_loop_lock(loop);
-    const int sequence = pw_core_sync(core, PW_ID_CORE, 0);
-    if (sequence < 0) {
-      pw_thread_loop_unlock(loop);
-      if (error != nullptr) *error = "unable to enumerate PipeWire nodes";
-      return false;
-    }
-    sync_sequence = static_cast<uint32_t>(sequence);
-    while (sync_sequence != completed_sequence)
-      pw_thread_loop_wait(loop);
-    std::sort(sources.begin(), sources.end(),
-              [](const AudioSource& a, const AudioSource& b) {
-                if (a.sink_monitor != b.sink_monitor)
-                  return a.sink_monitor;
-                return a.label < b.label;
-              });
-    discovery_complete = true;
-    pw_thread_loop_unlock(loop);
     return true;
   }
 
@@ -247,8 +195,7 @@ struct AudioSourceMonitor::Impl {
   }
 
   bool queue_source_change(std::size_t index) {
-    if (index >= sources.size() || loop == nullptr || core == nullptr)
-      return false;
+    if (index >= sources.size()) return false;
     {
       std::lock_guard lock(source_request_mutex);
       pending_source = index;
@@ -260,8 +207,6 @@ struct AudioSourceMonitor::Impl {
   bool start(BarsChangedFn changed, void* user_data, std::string* error) {
     callback = changed;
     callback_data = user_data;
-    pw_init(nullptr, nullptr);
-    pipewire_initialized = true;
     if (!spectrum_processor.initialize(error)) return false;
     if (!discover(error)) return false;
     if (sources.empty()) return true;
@@ -392,30 +337,6 @@ struct AudioSourceMonitor::Impl {
         plainroot_audio_capture_destroy_v1(capture);
         capture = nullptr;
       }
-    }
-    if (loop != nullptr) {
-      if (loop_started) pw_thread_loop_stop(loop);
-      if (registry != nullptr) {
-        spa_hook_remove(&registry_listener);
-        pw_proxy_destroy(reinterpret_cast<pw_proxy*>(registry));
-        registry = nullptr;
-      }
-      if (core != nullptr) {
-        spa_hook_remove(&core_listener);
-        pw_core_disconnect(core);
-        core = nullptr;
-      }
-      if (context != nullptr) {
-        pw_context_destroy(context);
-        context = nullptr;
-      }
-      pw_thread_loop_destroy(loop);
-      loop = nullptr;
-      loop_started = false;
-    }
-    if (pipewire_initialized) {
-      pw_deinit();
-      pipewire_initialized = false;
     }
     callback = nullptr;
     callback_data = nullptr;
