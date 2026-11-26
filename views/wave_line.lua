@@ -34,6 +34,13 @@ return {
     end
 
     local thickness = math.max(1, math.min(6, math.min(width, height) * 0.018))
+    local subdivisions = width < 600 and 2 or 4
+    if count > 1 and canvas.smooth_plot then
+      canvas.smooth_plot(samples, thickness, color, subdivisions, count,
+                         center, height * 0.44)
+      return
+    end
+
     local function sample_y(sample)
       local amplitude = math.max(-1, math.min(1, sample))
       return center - amplitude * height * 0.44
@@ -51,7 +58,6 @@ return {
       local sample_index = math.floor(progress * (sample_count - 1)) + 1
       return progress * width, sample_y(samples[sample_index])
     end
-    local subdivisions = width < 600 and 2 or 4
     if canvas.smooth_polyline then
       local controls = {}
       local floor = math.floor
