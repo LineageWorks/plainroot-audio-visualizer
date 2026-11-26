@@ -18,11 +18,15 @@ return {
 
     local center = height * 0.5
     local color = ctx.theme.colors.primary
-    local peak = 0
-    for _, sample in ipairs(samples) do
-      peak = math.max(peak, math.abs(sample))
+    local has_signal = false
+    for index = 1, sample_count do
+      local sample = samples[index]
+      if sample >= 0.005 or sample <= -0.005 then
+        has_signal = true
+        break
+      end
     end
-    if peak < 0.005 then
+    if not has_signal then
       local baseline = math.min(3, math.max(1, math.min(width, height) * 0.012))
       canvas.rect(0, center - baseline * 0.5, width, baseline, color,
                   baseline * 0.5)
@@ -47,8 +51,24 @@ return {
       local sample_index = math.floor(progress * (sample_count - 1)) + 1
       return progress * width, sample_y(samples[sample_index])
     end
-    local path = {}
     local subdivisions = width < 600 and 2 or 4
+    if canvas.smooth_polyline then
+      local controls = {}
+      local floor = math.floor
+      local amplitude = height * 0.44
+      for index = 0, count - 1 do
+        local progress = index / (count - 1)
+        local sample = samples[floor(progress * (sample_count - 1)) + 1]
+        if sample > 1 then sample = 1 end
+        if sample < -1 then sample = -1 end
+        controls[2 * index + 1] = progress * width
+        controls[2 * index + 2] = center - sample * amplitude
+      end
+      canvas.smooth_polyline(controls, thickness, color, subdivisions)
+      return
+    end
+
+    local path = {}
     for segment = 1, count - 1 do
       local x0, y0 = point(segment - 1)
       local x1, y1 = point(segment)
