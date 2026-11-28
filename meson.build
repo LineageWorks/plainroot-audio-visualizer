@@ -30,6 +30,7 @@ visualizer_tests = executable(
     link_with: visualizer_library,
     include_directories: include_directories('include'),
   ),
+  build_by_default: get_option('build_tests'),
 )
 test('Audio visualizer transform', visualizer_tests)
 
@@ -51,6 +52,7 @@ if canvas_lua_dep.found()
         (meson.current_source_dir() / 'views/spectrum_waves.lua') + '"',
     ],
     install: false,
+    build_by_default: get_option('build_tests'),
   )
   test('Audio visualizer Lua views', visualizer_view_tests)
 endif

@@ -46,6 +46,7 @@ audio_health_tests = executable(
   'plainroot-audio-health-tests',
   'audio_health_test.cpp',
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('Audio visualizer capture health', audio_health_tests)
 
@@ -54,6 +55,7 @@ audio_spectrum_processor_tests = executable(
   ['audio_spectrum_processor_test.cpp', 'audio_spectrum_processor.cpp'],
   dependencies: [toolkit_dep, visualizer_dep],
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('Audio spectrum processor cadence', audio_spectrum_processor_tests)
 
@@ -64,5 +66,6 @@ lua_bars_view_theme_tests = executable(
              (meson.current_source_dir() / 'tests/lua_bars_view_theme.lua') + '"'],
   dependencies: [core_dep, ui_dep, render_dep, canvas_lua_dep],
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('Lua visualizer view follows UI theme', lua_bars_view_theme_tests)
