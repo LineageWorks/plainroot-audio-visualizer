@@ -7,7 +7,6 @@
 #include <plainroot/ui/widgets.h>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/core/log.hpp>
-#include <plainroot/core/filesystem.hpp>
 #include <plainroot/i18n/i18n.h>
 
 #include <algorithm>
@@ -93,20 +92,16 @@ class VisualizerTestApp final {
     debug_ = debug;
     lua_view_.set_debug(debug_);
     log_debug("startup", "starting audio visualizer test");
-    plainroot::core::filesystem::Buffer font;
-    if (plainroot::core::filesystem::read_bytes(font_path, font) !=
-        PLAINROOT_CORE_FS_OK) {
-      *error = "unable to open UI font: " + font_path;
+    plainroot_toolkit_font_resolver_options_v1 resolver{};
+    resolver.struct_size = sizeof(resolver);
+    resolver.language = plainroot_i18n_language_tag_v1();
+    resolver.font_file_utf8 = font_path.empty() ? nullptr : font_path.c_str();
+    std::unique_ptr<plainroot_toolkit_font_set, decltype(&plainroot_toolkit_font_set_destroy)> fonts{
+        plainroot_toolkit_font_set_create_v1(&resolver), plainroot_toolkit_font_set_destroy};
+    if (!fonts) {
+      *error = "unable to resolve UI fonts";
       return false;
     }
-    const auto font_bytes = font.bytes();
-    if (font_bytes.empty()) {
-      *error = "UI font file is empty";
-      return false;
-    }
-    const auto* font_data =
-        reinterpret_cast<const uint8_t*>(font_bytes.data());
-    font_data_.assign(font_data, font_data + font_bytes.size());
 
     plainroot_ui_theme_v3 theme{};
     theme.struct_size = sizeof(theme);
@@ -123,21 +118,20 @@ class VisualizerTestApp final {
       *error = "unable to create the default UI theme";
       return false;
     }
-    plainroot_ui_context_options_v4 options{};
+    plainroot_ui_context_options_v5 options{};
     options.struct_size = sizeof(options);
     options.base.struct_size = sizeof(options.base);
     options.base.base.struct_size = sizeof(options.base.base);
     options.base.base.base.struct_size = sizeof(options.base.base.base);
-    options.base.base.base.font_data = font_data_.data();
-    options.base.base.base.font_data_size = font_data_.size();
-    options.base.base.base.text_direction =
+    options.base.base.base.base.struct_size = sizeof(options.base.base.base.base);
+    options.base.base.base.base.text_direction =
         plainroot_i18n_get_layout_direction_v1() ==
                 PLAINROOT_I18N_LAYOUT_DIRECTION_RTL
             ? PLAINROOT_UI_TEXT_RTL
             : PLAINROOT_UI_TEXT_LTR;
-    options.base.base.base.language = plainroot_i18n_language_tag_v1();
-    options.theme = &theme;
-    context_ = plainroot_ui_context_create_v4(&options);
+    options.base.base.base.base.language = plainroot_i18n_language_tag_v1();
+    options.base.theme = &theme;
+    context_ = plainroot_toolkit_ui_context_create_with_fonts_v1(fonts.get(), &options);
     if (context_ == nullptr) {
       *error = "unable to create UI context";
       return false;
@@ -158,7 +152,7 @@ class VisualizerTestApp final {
     monitor_->set_bar_count(lua_view_.requested_bar_count());
     if (!monitor_->start(application, bars_changed, this, error)) {
       if (error->empty()) *error = "PipeWire source discovery failed";
-      set_text(status_, *error);
+      set_text(status_, _("PipeWire source discovery failed"));
       return false;
     }
 
@@ -178,10 +172,12 @@ class VisualizerTestApp final {
       log_debug("audio-source", "available source", fields);
     }
     if (sources.empty()) {
-      set_text(status_, _("No PipeWire audio sources are available"));
+      const std::string unavailable = _("No PipeWire audio sources are available");
+      set_text(status_, unavailable);
       auto* option = plainroot_ui_list_box_option_create_v1(
-          context_, "No sources available", 21, 0, 0.0F);
-      return option != nullptr && add_child(source_dropdown_, option);
+          context_, unavailable.data(), static_cast<uint32_t>(unavailable.size()), 0, 0.0F);
+      return option != nullptr && add_child(source_dropdown_, option) &&
+             plainroot_ui_dropdown_set_value_v1(source_dropdown_, 0) == PLAINROOT_UI_RESULT_OK;
     }
 
     for (std::size_t index = 0; index < sources.size(); ++index) {
@@ -248,40 +244,40 @@ class VisualizerTestApp final {
       return false;
     }
 
-    constexpr std::string_view heading = "Audio Visualizer Test";
-    constexpr std::string_view description =
-        "PipeWire audio rendered through Canvas views.";
+    const std::string_view heading = _("Audio Visualizer Test");
+    const std::string_view description = _("PipeWire audio rendered through Canvas views.");
     auto* title = plainroot_ui_label_create_v1(
         context_, heading.data(), static_cast<uint32_t>(heading.size()),
         PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
     auto* detail = plainroot_ui_label_create_v1(
         context_, description.data(), static_cast<uint32_t>(description.size()),
         PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
-    constexpr std::string_view source_heading = "Audio source";
+    const std::string_view source_heading = _("Audio source");
     auto* source_label = plainroot_ui_label_create_v1(
         context_, source_heading.data(),
         static_cast<uint32_t>(source_heading.size()),
         PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+    const std::string_view discovering = _("Discovering PipeWire sources…");
     source_dropdown_ = plainroot_ui_dropdown_create_v1(
-        context_, "Discovering PipeWire sources…",
-        static_cast<uint32_t>(std::string_view(
-            "Discovering PipeWire sources…").size()),
+        context_, discovering.data(), static_cast<uint32_t>(discovering.size()),
         0.0F, source_changed, this);
-    constexpr std::string_view view_heading = "Visualizer view";
+    const std::string_view view_heading = _("Visualizer view");
     auto* view_label = plainroot_ui_label_create_v1(
         context_, view_heading.data(),
         static_cast<uint32_t>(view_heading.size()),
         PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+    const std::string_view bars = _("Bars");
     view_dropdown_ = plainroot_ui_dropdown_create_v1(
-        context_, "Bars", 4, 0.0F, view_changed, this);
-    auto* bars_option = plainroot_ui_list_box_option_create_v1(
-        context_, "Bars", 4, 0, 0.0F);
-    auto* wave_option = plainroot_ui_list_box_option_create_v1(
-        context_, "Wave", 4, 1, 0.0F);
-    auto* wave_line_option = plainroot_ui_list_box_option_create_v1(
-        context_, "Wave line", 9, 2, 0.0F);
-    auto* spectrum_waves_option = plainroot_ui_list_box_option_create_v1(
-        context_, "Spectrum waves", 14, 3, 0.0F);
+        context_, bars.data(), static_cast<uint32_t>(bars.size()),
+        0.0F, view_changed, this);
+    auto make_option = [&](std::string_view name, int32_t value) {
+      return plainroot_ui_list_box_option_create_v1(
+          context_, name.data(), static_cast<uint32_t>(name.size()), value, 0.0F);
+    };
+    auto* bars_option = make_option(bars, 0);
+    auto* wave_option = make_option(_("Wave"), 1);
+    auto* wave_line_option = make_option(_("Wave line"), 2);
+    auto* spectrum_waves_option = make_option(_("Spectrum waves"), 3);
     if (view_dropdown_ == nullptr || bars_option == nullptr ||
         wave_option == nullptr || wave_line_option == nullptr ||
         spectrum_waves_option == nullptr ||
@@ -294,12 +290,12 @@ class VisualizerTestApp final {
       *error = "unable to create visualizer view selector";
       return false;
     }
-    constexpr std::string_view initial_view_status = "Showing Bars view";
+    const std::string_view initial_view_status = _("Showing Bars view");
     view_status_ = plainroot_ui_label_create_v1(
         context_, initial_view_status.data(),
         static_cast<uint32_t>(initial_view_status.size()),
         PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
-    constexpr std::string_view waiting_status = "Waiting for PipeWire";
+    const std::string_view waiting_status = _("Waiting for PipeWire");
     status_ = plainroot_ui_label_create_v1(
         context_, waiting_status.data(),
         static_cast<uint32_t>(waiting_status.size()),
@@ -370,7 +366,8 @@ class VisualizerTestApp final {
     log_debug("visualizer-view", "view dropdown changed", fields);
     std::string error;
     if (!self->lua_view_.select_view(path, &error)) {
-      set_text(self->view_status_, "Unable to load view: " + error);
+      set_text(self->view_status_, _("Unable to load the visualizer view"));
+      log(PLAINROOT_LOG_LEVEL_ERROR, "visualizer-view", error);
       return;
     }
     if (self->monitor_ != nullptr)
@@ -378,10 +375,10 @@ class VisualizerTestApp final {
     const char* view_name = selected == 0 ? "bars"
         : selected == 1 ? "wave"
         : selected == 2 ? "wave-line" : "spectrum-waves";
-    const char* status = selected == 0 ? "Showing Bars view"
-        : selected == 1 ? "Showing Wave view"
-        : selected == 2 ? "Showing Wave line view"
-                        : "Showing Spectrum waves view";
+    const char* status = selected == 0 ? _("Showing Bars view")
+        : selected == 1 ? _("Showing Wave view")
+        : selected == 2 ? _("Showing Wave line view")
+                        : _("Showing Spectrum waves view");
     set_text(self->view_status_, status);
     const auto view_field = string_field(
         "view", view_name);
@@ -427,30 +424,30 @@ class VisualizerTestApp final {
       owner->audio_task_pending_ = false;
     }
     owner->lua_view_.set_audio_data(bars, waveform);
-    const char* status = "Audio stream is live";
+    const char* status = _("Audio stream is live");
     switch (health) {
       case visualizer_test::AudioHealth::connecting:
-        status = "Connecting to audio source";
+        status = _("Connecting to audio source");
         break;
       case visualizer_test::AudioHealth::disconnected:
-        status = "Audio source disconnected";
+        status = _("Audio source disconnected");
         break;
       case visualizer_test::AudioHealth::waiting_for_stream:
-        status = "Waiting for audio stream";
+        status = _("Waiting for audio stream");
         break;
       case visualizer_test::AudioHealth::stale:
-        status = "Audio snapshot is stale";
+        status = _("Audio snapshot is stale");
         break;
       case visualizer_test::AudioHealth::underrun:
-        status = "Audio stream underrun detected";
+        status = _("Audio stream underrun detected");
         break;
       case visualizer_test::AudioHealth::silent:
-        status = "No audio signal";
+        status = _("No audio signal");
         break;
       case visualizer_test::AudioHealth::live:
         break;
     }
-    set_text(owner->status_, _(status));
+    set_text(owner->status_, status);
     if (owner->window_ != nullptr)
       (void)plainroot_toolkit_window_request_redraw(owner->window_);
     if (owner->debug_) {
@@ -472,7 +469,6 @@ class VisualizerTestApp final {
     }
   }
 
-  std::vector<uint8_t> font_data_;
   visualizer_test::LuaBarsView lua_view_;
   plainroot_ui_context* context_ = nullptr;
   plainroot_ui_widget* source_dropdown_ = nullptr;
@@ -498,8 +494,25 @@ class VisualizerTestApp final {
 }  // namespace
 
 int main(int argc, char** argv) {
+  plainroot_i18n_options_v1 i18n_options{};
+  i18n_options.struct_size = sizeof(i18n_options);
+  i18n_options.fallback_language_tag = "en-US";
+  std::array<char, 512> message{};
+  if (plainroot_i18n_initialize_v1(&i18n_options, message.data(),
+                                   message.size()) !=
+      PLAINROOT_I18N_RESULT_OK) {
+    std::fprintf(stderr, "%s\n", message.data());
+    return 1;
+  }
+  if (plainroot_i18n_bind_domain_v1("plainroot-audio-visualizer-test", nullptr,
+                                    message.data(), message.size()) !=
+      PLAINROOT_I18N_RESULT_OK) {
+    std::fprintf(stderr, "%s\n", message.data());
+    return 1;
+  }
+
   bool debug = false;
-  std::string font_path = "/usr/share/fonts/TTF/DejaVuSans.ttf";
+  std::string font_path;
   bool font_path_set = false;
   for (int index = 1; index < argc; ++index) {
     const std::string_view argument(argv[index]);
@@ -507,24 +520,24 @@ int main(int argc, char** argv) {
       debug = true;
     } else if (argument == "--font") {
       if (++index >= argc) {
-        std::fprintf(stderr, "Usage: %s [--debug] [--font PATH] [FONT_PATH]\n",
+        std::fprintf(stderr, _("Usage: %s [--debug] [--font PATH] [FONT_PATH]\n"),
                      argv[0]);
         return 2;
       }
       font_path = argv[index];
       font_path_set = true;
     } else if (argument == "--help" || argument == "-h") {
-      std::printf("Usage: %s [--debug] [--font PATH] [FONT_PATH]\n",
+      std::printf(_("Usage: %s [--debug] [--font PATH] [FONT_PATH]\n"),
                   argv[0]);
       return 0;
     } else if (!argument.empty() && argument.front() == '-') {
-      std::fprintf(stderr, "Unknown option: %s\n", argv[index]);
+      std::fprintf(stderr, _("Unknown option: %s\n"), argv[index]);
       return 2;
     } else if (!font_path_set) {
       font_path = argv[index];
       font_path_set = true;
     } else {
-      std::fprintf(stderr, "Only one font path may be provided\n");
+      std::fputs(_("Only one font path may be provided\n"), stderr);
       return 2;
     }
   }
@@ -543,23 +556,6 @@ int main(int argc, char** argv) {
   LoggingLifetime logging_lifetime;
   log(PLAINROOT_LOG_LEVEL_INFO, "startup", "starting audio visualizer test");
   if (debug) log_debug("startup", "debug logging enabled");
-
-  plainroot_i18n_options_v1 i18n_options{};
-  i18n_options.struct_size = sizeof(i18n_options);
-  i18n_options.fallback_language_tag = "en-US";
-  std::array<char, 512> message{};
-  if (plainroot_i18n_initialize_v1(&i18n_options, message.data(),
-                                   message.size()) !=
-      PLAINROOT_I18N_RESULT_OK) {
-    log(PLAINROOT_LOG_LEVEL_ERROR, "locale", message.data());
-    return 1;
-  }
-  if (plainroot_i18n_bind_domain_v1("plainroot-audio-visualizer-test", nullptr,
-                                    message.data(), message.size()) !=
-      PLAINROOT_I18N_RESULT_OK) {
-    log(PLAINROOT_LOG_LEVEL_ERROR, "locale", message.data());
-    return 1;
-  }
 
   VisualizerTestApp ui;
   std::string error;

@@ -33,3 +33,70 @@ msgstr "Не удалось поставить выбор источника з�
 
 msgid "PlainrootDE Audio Visualizer Test"
 msgstr "Тест аудиовизуализатора PlainrootDE"
+
+#, c++-format
+msgid "Output monitor — {}"
+msgstr "Монитор выхода — {}"
+
+#, c++-format
+msgid "Input — {}"
+msgstr "Вход — {}"
+
+msgid "Audio Visualizer Test"
+msgstr "Тест аудиовизуализатора"
+
+msgid "PipeWire audio rendered through Canvas views."
+msgstr "Визуализация звука PipeWire с помощью Canvas."
+
+msgid "Audio source"
+msgstr "Источник звука"
+
+msgid "Discovering PipeWire sources…"
+msgstr "Поиск источников PipeWire…"
+
+msgid "Visualizer view"
+msgstr "Вид визуализации"
+
+msgid "Bars"
+msgstr "Столбцы"
+
+msgid "Wave"
+msgstr "Волна"
+
+msgid "Wave line"
+msgstr "Волновая линия"
+
+msgid "Spectrum waves"
+msgstr "Спектральные волны"
+
+msgid "Showing Bars view"
+msgstr "Отображаются столбцы"
+
+msgid "Showing Wave view"
+msgstr "Отображается волна"
+
+msgid "Showing Wave line view"
+msgstr "Отображается волновая линия"
+
+msgid "Showing Spectrum waves view"
+msgstr "Отображаются спектральные волны"
+
+msgid "Waiting for PipeWire"
+msgstr "Ожидание PipeWire"
+
+msgid "PipeWire source discovery failed"
+msgstr "Не удалось найти источники PipeWire"
+
+msgid "Unable to load the visualizer view"
+msgstr "Не удалось загрузить вид визуализации"
+
+#, c-format
+msgid "Usage: %s [--debug] [--font PATH] [FONT_PATH]\n"
+msgstr "Использование: %s [--debug] [--font ПУТЬ] [ПУТЬ_К_ШРИФТУ]\n"
+
+#, c-format
+msgid "Unknown option: %s\n"
+msgstr "Неизвестный параметр: %s\n"
+
+msgid "Only one font path may be provided\n"
+msgstr "Можно указать только один путь к шрифту\n"

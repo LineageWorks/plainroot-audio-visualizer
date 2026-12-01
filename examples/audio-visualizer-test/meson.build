@@ -11,7 +11,7 @@ project(
 
 subdir('po')
 
-toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.2.0')
+toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.7.0')
 core_dep = dependency('plainroot-core', version: '>= 0.3.0')
 ui_dep = dependency('plainroot-ui', version: '>= 0.6.0')
 render_dep = dependency('plainroot-render', version: '>= 0.8.0')

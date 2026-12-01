@@ -33,3 +33,70 @@ msgstr "تعذرت جدولة اختيار مصدر الصوت"
 
 msgid "PlainrootDE Audio Visualizer Test"
 msgstr "اختبار عارض الصوت في PlainrootDE"
+
+#, c++-format
+msgid "Output monitor — {}"
+msgstr "مراقب المخرج — {}"
+
+#, c++-format
+msgid "Input — {}"
+msgstr "المدخل — {}"
+
+msgid "Audio Visualizer Test"
+msgstr "اختبار مرئيات الصوت"
+
+msgid "PipeWire audio rendered through Canvas views."
+msgstr "عرض صوت PipeWire باستخدام Canvas."
+
+msgid "Audio source"
+msgstr "مصدر الصوت"
+
+msgid "Discovering PipeWire sources…"
+msgstr "جارٍ البحث عن مصادر PipeWire…"
+
+msgid "Visualizer view"
+msgstr "نمط العرض"
+
+msgid "Bars"
+msgstr "أعمدة"
+
+msgid "Wave"
+msgstr "موجة"
+
+msgid "Wave line"
+msgstr "خط موجي"
+
+msgid "Spectrum waves"
+msgstr "موجات الطيف"
+
+msgid "Showing Bars view"
+msgstr "عرض الأعمدة"
+
+msgid "Showing Wave view"
+msgstr "عرض الموجة"
+
+msgid "Showing Wave line view"
+msgstr "عرض الخط الموجي"
+
+msgid "Showing Spectrum waves view"
+msgstr "عرض موجات الطيف"
+
+msgid "Waiting for PipeWire"
+msgstr "بانتظار PipeWire"
+
+msgid "PipeWire source discovery failed"
+msgstr "تعذّر العثور على مصادر PipeWire"
+
+msgid "Unable to load the visualizer view"
+msgstr "تعذّر تحميل نمط العرض"
+
+#, c-format
+msgid "Usage: %s [--debug] [--font PATH] [FONT_PATH]\n"
+msgstr "الاستخدام: %s [--debug] [--font PATH] [FONT_PATH]\n"
+
+#, c-format
+msgid "Unknown option: %s\n"
+msgstr "خيار غير معروف: %s\n"
+
+msgid "Only one font path may be provided\n"
+msgstr "يمكن تحديد مسار خط واحد فقط\n"

@@ -33,3 +33,70 @@ msgstr "לא ניתן לתזמן בחירת מקור שמע"
 
 msgid "PlainrootDE Audio Visualizer Test"
 msgstr "בדיקת מציג השמע של PlainrootDE"
+
+#, c++-format
+msgid "Output monitor — {}"
+msgstr "ניטור פלט — {}"
+
+#, c++-format
+msgid "Input — {}"
+msgstr "קלט — {}"
+
+msgid "Audio Visualizer Test"
+msgstr "בדיקת תצוגת שמע"
+
+msgid "PipeWire audio rendered through Canvas views."
+msgstr "הצגת שמע מ־PipeWire באמצעות תצוגות Canvas."
+
+msgid "Audio source"
+msgstr "מקור השמע"
+
+msgid "Discovering PipeWire sources…"
+msgstr "מתבצע חיפוש אחר מקורות PipeWire…"
+
+msgid "Visualizer view"
+msgstr "סוג תצוגה"
+
+msgid "Bars"
+msgstr "עמודות"
+
+msgid "Wave"
+msgstr "גל"
+
+msgid "Wave line"
+msgstr "קו גל"
+
+msgid "Spectrum waves"
+msgstr "גלי ספקטרום"
+
+msgid "Showing Bars view"
+msgstr "מוצגות עמודות"
+
+msgid "Showing Wave view"
+msgstr "מוצג גל"
+
+msgid "Showing Wave line view"
+msgstr "מוצג קו גל"
+
+msgid "Showing Spectrum waves view"
+msgstr "מוצגים גלי ספקטרום"
+
+msgid "Waiting for PipeWire"
+msgstr "בהמתנה ל־PipeWire"
+
+msgid "PipeWire source discovery failed"
+msgstr "חיפוש מקורות PipeWire נכשל"
+
+msgid "Unable to load the visualizer view"
+msgstr "טעינת תצוגת השמע נכשלה"
+
+#, c-format
+msgid "Usage: %s [--debug] [--font PATH] [FONT_PATH]\n"
+msgstr "שימוש: %s [--debug] [--font PATH] [FONT_PATH]\n"
+
+#, c-format
+msgid "Unknown option: %s\n"
+msgstr "אפשרות לא מוכרת: %s\n"
+
+msgid "Only one font path may be provided\n"
+msgstr "ניתן לציין נתיב אחד בלבד לגופן\n"

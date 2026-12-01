@@ -1,4 +1,5 @@
 #include "audio_source_monitor.hpp"
+#include "i18n.hpp"
 #include "audio_spectrum_processor.hpp"
 
 #include <plainroot/audio/audio.h>
@@ -10,6 +11,7 @@
 #include <condition_variable>
 #include <cstdio>
 #include <exception>
+#include <format>
 #include <memory>
 #include <mutex>
 #include <new>
@@ -167,9 +169,10 @@ struct AudioSourceMonitor::Impl {
         source.sink_monitor = source_info.kind ==
             PLAINROOT_AUDIO_SOURCE_OUTPUT_MONITOR_NODE;
         source.node_name = source_info.node_name;
-        source.label = source.sink_monitor ? "Output monitor — " : "Input — ";
-        source.label += source_info.display_name;
-        source.label = compact_source_label(source.label);
+        const char *label_format = source.sink_monitor
+            ? _("Output monitor — {}") : _("Input — {}");
+        source.label = compact_source_label(std::vformat(
+            label_format, std::make_format_args(source_info.display_name)));
         sources.push_back(std::move(source));
       }
       std::sort(sources.begin(), sources.end(),

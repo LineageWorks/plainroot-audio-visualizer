@@ -33,3 +33,70 @@ msgstr "Audioquellenauswahl kann nicht vorgemerkt werden"
 
 msgid "PlainrootDE Audio Visualizer Test"
 msgstr "PlainrootDE-Audiovisualisierer-Test"
+
+#, c++-format
+msgid "Output monitor — {}"
+msgstr "Ausgabemonitor — {}"
+
+#, c++-format
+msgid "Input — {}"
+msgstr "Eingang — {}"
+
+msgid "Audio Visualizer Test"
+msgstr "Audio-Visualisierertest"
+
+msgid "PipeWire audio rendered through Canvas views."
+msgstr "PipeWire-Audio in Canvas-Ansichten."
+
+msgid "Audio source"
+msgstr "Audioquelle"
+
+msgid "Discovering PipeWire sources…"
+msgstr "PipeWire-Quellen werden gesucht…"
+
+msgid "Visualizer view"
+msgstr "Visualisierungsansicht"
+
+msgid "Bars"
+msgstr "Balken"
+
+msgid "Wave"
+msgstr "Welle"
+
+msgid "Wave line"
+msgstr "Wellenlinie"
+
+msgid "Spectrum waves"
+msgstr "Spektralwellen"
+
+msgid "Showing Bars view"
+msgstr "Balkenansicht aktiv"
+
+msgid "Showing Wave view"
+msgstr "Wellenansicht aktiv"
+
+msgid "Showing Wave line view"
+msgstr "Wellenlinienansicht aktiv"
+
+msgid "Showing Spectrum waves view"
+msgstr "Spektralwellenansicht aktiv"
+
+msgid "Waiting for PipeWire"
+msgstr "Warten auf PipeWire"
+
+msgid "PipeWire source discovery failed"
+msgstr "Suche nach PipeWire-Quellen fehlgeschlagen"
+
+msgid "Unable to load the visualizer view"
+msgstr "Visualisierungsansicht konnte nicht geladen werden"
+
+#, c-format
+msgid "Usage: %s [--debug] [--font PATH] [FONT_PATH]\n"
+msgstr "Aufruf: %s [--debug] [--font PFAD] [SCHRIFTPFAD]\n"
+
+#, c-format
+msgid "Unknown option: %s\n"
+msgstr "Unbekannte Option: %s\n"
+
+msgid "Only one font path may be provided\n"
+msgstr "Nur ein Schriftpfad kann angegeben werden\n"
