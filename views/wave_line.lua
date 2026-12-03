@@ -27,13 +27,15 @@ return {
       end
     end
     if not has_signal then
-      local baseline = math.min(3, math.max(1, math.min(width, height) * 0.012))
+      local baseline = ctx.data.stroke_width or
+          math.min(3, math.max(1, math.min(width, height) * 0.012))
       canvas.rect(0, center - baseline * 0.5, width, baseline, color,
                   baseline * 0.5)
       return
     end
 
-    local thickness = math.max(1, math.min(6, math.min(width, height) * 0.018))
+    local thickness = ctx.data.stroke_width or
+        math.max(1, math.min(6, math.min(width, height) * 0.018))
     local subdivisions = width < 600 and 2 or 4
     if count > 1 and canvas.smooth_plot then
       canvas.smooth_plot(samples, thickness, color, subdivisions, count,

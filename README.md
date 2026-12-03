@@ -44,13 +44,15 @@ request 0 to 1024 spectrum bars from the host. `bars.lua` permits up to 1024 and
 based on the available height. All views use `plainroot-canvas-lua` and accept
 host-provided data and theme colors. They derive layout, spacing, stroke
 weight, and sample density from `ctx.area`, so the same view can render in
-phone, tablet, and laptop-sized areas. Frequency bars, spectrum traces, and
+phone, tablet, and laptop-sized areas. Hosts can set `ctx.data.stroke_width`
+to a width in logical pixels for Wave Line and Spectrum Waves, including the
+baseline during silence. Frequency bars, spectrum traces, and
 filled waveform columns pool source samples to match horizontal resolution
 while preserving peaks. The waveform line bounds its point density to the
 visible area. Meson consumers can use:
 
 ```meson
-visualizer_dep = dependency('plainroot-audio-visualizer', version: '>= 0.2.0')
+visualizer_dep = dependency('plainroot-audio-visualizer', version: '>= 0.3.0')
 ```
 
 The library emits visual data, not draw commands. The bundled views are

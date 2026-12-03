@@ -23,14 +23,15 @@ return {
     end
     local base = ctx.theme.colors.primary
     if peak < 0.005 then
-      local baseline_width = math.min(3, math.max(1,
+      local baseline_width = ctx.data.stroke_width or math.min(3, math.max(1,
           math.min(width, height) * 0.012))
       canvas.rect(0, baseline - baseline_width * 0.5, width,
                   baseline_width, base, baseline_width * 0.5)
       return
     end
 
-    local thickness = math.max(1, math.min(4, math.min(width, height) * 0.008))
+    local thickness = ctx.data.stroke_width or
+        math.max(1, math.min(4, math.min(width, height) * 0.008))
     local target_points = math.max(2, math.min(256, math.floor(width / 4)))
     local subdivisions = width < 600 and 2 or 4
     -- Keep the multi-band palette tied to theme roles. Each role is intended
