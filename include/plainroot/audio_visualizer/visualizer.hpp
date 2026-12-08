@@ -1,3 +1,11 @@
+/**
+ * @file
+ * @brief C++ result and lifetime wrappers for the audio visualizer.
+ *
+ * The wrapper manages the native visualizer's lifetime. Processing uses host-
+ * owned spectrum input and writes into caller-provided bar storage.
+ */
+
 #pragma once
 
 #include <plainroot/audio_visualizer/visualizer.h>

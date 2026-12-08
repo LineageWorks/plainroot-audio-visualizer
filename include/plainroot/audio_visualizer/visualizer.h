@@ -1,3 +1,11 @@
+/**
+ * @file
+ * @brief Renderer-independent transformation of caller-provided audio data into display-ready snapshots.
+ *
+ * This API consumes snapshots supplied by the application. The host owns capture
+ * and chooses how to render the transformed data.
+ */
+
 #ifndef PLAINROOT_AUDIO_VISUALIZER_H
 #define PLAINROOT_AUDIO_VISUALIZER_H
 
@@ -38,7 +46,7 @@ typedef struct plainroot_audio_visualizer_options_v1 {
   double audio_level_fallback_threshold;
 } plainroot_audio_visualizer_options_v1;
 
-/* Additive stateful configuration. Version 1 entry points remain stateless.
+/** Additive stateful configuration. Version 1 entry points remain stateless.
  * Smoothing times are one-pole time constants in seconds; zero disables that
  * direction of smoothing. */
 typedef struct plainroot_audio_visualizer_options_v2 {
@@ -50,7 +58,7 @@ typedef struct plainroot_audio_visualizer_options_v2 {
   double release_seconds;
 } plainroot_audio_visualizer_options_v2;
 
-/* Spectrum values are linear, channel-major, and normally normalized to
+/** Spectrum values are linear, channel-major, and normally normalized to
  * [0, 1]. The visualizer accepts borrowed data for the duration of process().
  * The audio-level fallback threshold is compared with raw grouped spectrum
  * levels before display_exponent is applied. */
@@ -98,7 +106,7 @@ plainroot_audio_visualizer_set_options_v2(
 PLAINROOT_AUDIO_VISUALIZER_API plainroot_audio_visualizer_result_v1
 plainroot_audio_visualizer_reset_v2(
     plainroot_audio_visualizer *visualizer);
-/* Produces one normalized [0, 1] value per configured bar. Channel bins are
+/** Produces one normalized [0, 1] value per configured bar. Channel bins are
  * averaged, frequency bins are grouped into complete bands, and each band's
  * peak is displayed with display_exponent. No audio capture or allocation is
  * performed during processing. On BUFFER_TOO_SMALL, required_bars is set.
@@ -109,7 +117,7 @@ plainroot_audio_visualizer_process_v1(
     const plainroot_audio_visualizer *visualizer,
     const plainroot_audio_visualizer_frame_v1 *frame, double *bars,
     uint32_t bars_capacity, uint32_t *required_bars);
-/* Stateful variant of process_v1(). Calls that process, reset, or reconfigure a
+/** Stateful variant of process_v1(). Calls that process, reset, or reconfigure a
  * handle must be externally serialized. The first successful frame initializes
  * the output directly; subsequent frames use delta_seconds for smoothing. */
 PLAINROOT_AUDIO_VISUALIZER_API plainroot_audio_visualizer_result_v1
